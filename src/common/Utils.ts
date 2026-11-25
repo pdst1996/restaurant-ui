@@ -1,12 +1,14 @@
 import { ref } from 'vue'
-import { VAR_LOADING } from './Constants'
+import { FALLBACK_IMG, VAR_LOADING, VAR_LOADING_FC } from './Constants'
 import type { NlsMessage } from './types'
-import type { ErrorResponse } from '../api/types'
+import type { ApiError, ItemResponse, OrderItemResponse } from '../api/types'
 import { getLocale } from '@/locales'
 import { ElMessage, ElNotification, type MessageType, type NotificationType } from 'element-plus'
 
 const initialAppLoading = localStorage.getItem(VAR_LOADING) === 'false'
+const initialAppFullSCreenLoading = localStorage.getItem(VAR_LOADING_FC) === 'false'
 export const appLoading = ref(initialAppLoading)
+export const appLoadingFC = ref(initialAppFullSCreenLoading)
 
 export function setAppLoading(value: boolean): void {
   appLoading.value = value
@@ -17,16 +19,24 @@ export function getAppLoading(): boolean {
   return appLoading.value
 }
 
+export function setAppLoadingFC(value: boolean): void {
+  appLoadingFC.value = value
+  localStorage.setItem(VAR_LOADING_FC, value.toString())
+}
+
+export function getAppLoadingFC(): boolean {
+  return appLoadingFC.value
+}
+
 export default class Utils {
 
   public static showMessage(
     messageType: MessageType,
     message: string,
-    axiosDataResponse: ErrorResponse | undefined,
+    axiosDataResponse: ApiError | undefined,
   ): void {
     const errorMessage = Utils.getNlsMessageString(
       axiosDataResponse?.errorMessage,
-      getLocale(),
       message,
     )
     ElMessage({
@@ -38,12 +48,11 @@ export default class Utils {
   public static showNotification(
     messageType: NotificationType,
     message: string,
-    axiosDataResponse: ErrorResponse | undefined,
+    axiosDataResponse: ApiError | undefined,
     title: string | undefined,
   ): void {
     const errorMessage = Utils.getNlsMessageString(
       axiosDataResponse?.errorMessage,
-      getLocale(),
       message
     )
     const colorError: object = {
@@ -79,9 +88,9 @@ export default class Utils {
 
   public static getNlsMessageString(
     nlsObject: NlsMessage | undefined,
-    locale: string,
     fallbackMessage: string
   ): string {
+    const locale = getLocale();
     if (nlsObject !== undefined && nlsObject[locale] !== undefined) {
       return nlsObject[locale];
     } else if (nlsObject !== undefined && nlsObject.default !== undefined) {
@@ -89,6 +98,30 @@ export default class Utils {
     }
 
     return fallbackMessage;
+  }
+
+  public static getItemImage(item: ItemResponse): string {
+    return item.img || FALLBACK_IMG;
+  }
+
+  public static getItemPrice(item: ItemResponse): number {
+    const product = item as ItemResponse & { price?: number | string };
+    return Number(product.price ?? 0);
+  }
+
+  public static getOrderItemPrice(item: OrderItemResponse): number {
+    const product = item as OrderItemResponse & { unitPrice?: number | string };
+    return Number(product.unitPrice ?? 0);
+  }
+
+  public static canRemoveOrderItem(
+    item: OrderItemResponse | undefined,
+  ): item is OrderItemResponse & { id: number; status: 'PENDING' } {
+    return !!item?.id && item.status === 'PENDING'
+  }
+
+  public static formatPrice(price: number): string {
+    return price.toFixed(2);
   }
 
 }

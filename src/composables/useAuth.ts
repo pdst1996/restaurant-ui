@@ -1,10 +1,10 @@
-import { storeToRefs } from 'pinia'
-import { pinia } from '@/stores'
-import { useAuthStore } from '@/stores/auth'
+import { pinia } from "@/stores"
+import { useAuthStore } from "@/stores/auth"
+import { storeToRefs } from "pinia"
 
 export function useAuth() {
   const auth = useAuthStore(pinia)
-  const { isAuthenticated } = storeToRefs(auth)
+  const { isAuthenticated, user } = storeToRefs(auth)
 
-  return { isAuthenticated, login: auth.login, logout: auth.logout }
+  return { isAuthenticated, user, login: auth.login, logout: auth.logout }
 }

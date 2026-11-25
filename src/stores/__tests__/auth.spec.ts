@@ -4,13 +4,15 @@ import { AxiosError, type AxiosAdapter } from 'axios'
 import { pinia } from '@/stores'
 import { useAuthStore } from '@/stores/auth'
 import { useAuth } from '@/composables/useAuth'
+import { useAuth as useOrderAuth } from '@/stores/useAuth'
+import type { UserResponse } from '@/api/types'
 import { session } from '@/api/session'
 import { authService } from '@/api/authService'
 import http from '@/api/http'
 import router from '@/router'
 
 vi.mock('@/api/authService', () => ({
-  authService: { me: vi.fn<() => Promise<null>>() },
+  authService: { me: vi.fn<() => Promise<UserResponse | null>>() },
 }))
 
 vi.mock('@/views/HomeView.vue', () => ({ default: {} }))
@@ -18,6 +20,8 @@ vi.mock('@/views/LoginView.vue', () => ({ default: {} }))
 vi.mock('@/views/NotFoundView.vue', () => ({ default: {} }))
 vi.mock('@/views/orders/OrderView.vue', () => ({ default: {} }))
 vi.mock('@/layouts/MainLayout.vue', () => ({ default: {} }))
+
+const loginUser: UserResponse = { id: 1, user: 'test' }
 
 function createToken(expiresInSeconds = 60): string {
   const payload = btoa(JSON.stringify({ exp: Date.now() / 1000 + expiresInSeconds }))
@@ -45,7 +49,7 @@ describe('sesión compartida con Pinia', () => {
     const auth = useAuth()
     const token = createToken()
 
-    auth.login(token)
+    auth.login(token, loginUser)
     setActivePinia(undefined)
     await router.push('/orders')
 
@@ -54,6 +58,18 @@ describe('sesión compartida con Pinia', () => {
     expect(useAuthStore(pinia).token).toBe(token)
     expect(session.get()).toBe(token)
     expect(localStorage.getItem('auth_token')).toBeNull()
+  })
+
+  it('expone el id del usuario inmediatamente después del login', () => {
+    const auth = useOrderAuth()
+    expect(auth.user.value).toBeNull()
+
+    useAuth().login(createToken(), loginUser)
+
+    expect(auth.user.value).toEqual(loginUser)
+    expect(auth.user.value?.id).toBe(loginUser.id)
+    expect(session.getUser()).toEqual(loginUser)
+    expect(authService.me).not.toHaveBeenCalled()
   })
 
   it('redirige a login y conserva el destino cuando no hay sesión', async () => {
@@ -66,7 +82,7 @@ describe('sesión compartida con Pinia', () => {
 
   it('cierra la sesión tanto en la store como en el composable', async () => {
     const auth = useAuth()
-    auth.login(createToken())
+    auth.login(createToken(), loginUser)
     await router.push('/orders')
 
     auth.logout()
@@ -79,7 +95,7 @@ describe('sesión compartida con Pinia', () => {
   })
 
   it('elimina una sesión vencida al navegar', async () => {
-    useAuthStore(pinia).login(createToken())
+    useAuthStore(pinia).login(createToken(), loginUser)
     vi.setSystemTime(Date.now() + 61_000)
 
     await router.push('/orders')
@@ -90,7 +106,7 @@ describe('sesión compartida con Pinia', () => {
 
   it('cierra la sesión automáticamente cuando vence el token', () => {
     const auth = useAuth()
-    auth.login(createToken())
+    auth.login(createToken(), loginUser)
 
     vi.advanceTimersByTime(61_000)
 
@@ -99,8 +115,8 @@ describe('sesión compartida con Pinia', () => {
   })
 
   it('inicializa el usuario de una sesión vigente', async () => {
-    const user = { id: '1', user: 'test' }
-    useAuthStore(pinia).login(createToken())
+    const user: UserResponse = { id: 2, user: 'updated' }
+    useAuthStore(pinia).login(createToken(), loginUser)
     vi.mocked(authService.me).mockResolvedValue(user)
 
     await useAuthStore(pinia).init()
@@ -111,7 +127,7 @@ describe('sesión compartida con Pinia', () => {
 
   it('envía el token del login en las peticiones HTTP', async () => {
     const token = createToken()
-    useAuth().login(token)
+    useAuth().login(token, loginUser)
     const adapter = vi.fn<AxiosAdapter>(async (config) => ({
       data: {},
       status: 200,
@@ -135,7 +151,7 @@ describe('sesión compartida con Pinia', () => {
     ['/orders', 500, true],
   ])('maneja %s con estado %i sin perder la store', async (url, status, authenticated) => {
     const auth = useAuth()
-    auth.login(createToken())
+    auth.login(createToken(), loginUser)
     const adapter: AxiosAdapter = async (config) => {
       throw new AxiosError('Request failed', 'ERR_BAD_RESPONSE', config, undefined, {
         data: {},

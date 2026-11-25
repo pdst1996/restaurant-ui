@@ -1,13 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { AxiosError, AxiosHeaders } from 'axios'
 import { ElMessage, ElNotification } from 'element-plus'
+import { watch } from 'vue'
 import APICallsProvider from '../APICallsProvider'
-import Utils from '../Utils'
+import Utils, { appLoading, setAppLoading } from '../Utils'
 import http from '@/api/http'
 import { setLocale } from '@/locales'
 import type { components } from '@/api/api'
 
-type ErrorResponse = components['schemas']['ErrorResponse']
+type ErrorResponse = components['schemas']['ApiError']
 
 function createHttpError(data: ErrorResponse | null): AxiosError<ErrorResponse | null> {
   return new AxiosError('Unauthorized', 'ERR_BAD_REQUEST', undefined, undefined, {
@@ -20,7 +21,11 @@ function createHttpError(data: ErrorResponse | null): AxiosError<ErrorResponse |
 }
 
 vi.mock('@/api/http', () => ({
-  default: { post: vi.fn<typeof http.post>() },
+  default: {
+    get: vi.fn<typeof http.get>(),
+    post: vi.fn<typeof http.post>(),
+    delete: vi.fn<typeof http.delete>(),
+  },
 }))
 
 vi.mock('element-plus', () => ({
@@ -31,6 +36,85 @@ vi.mock('element-plus', () => ({
 beforeEach(() => {
   vi.resetAllMocks()
   setLocale('es')
+  setAppLoading(false)
+})
+
+describe.each([
+  {
+    name: 'getOrders',
+    method: 'get' as const,
+    request: (options?: { showLoading?: boolean }) =>
+      APICallsProvider.getOrders({ id: 42 }, options),
+  },
+  {
+    name: 'saveOrderItem',
+    method: 'post' as const,
+    request: (options?: { showLoading?: boolean }) =>
+      APICallsProvider.saveOrderItem(
+        { orderId: 42, itemId: 12, sizeId: 7, quantity: 1, unitPrice: 30 },
+        options,
+      ),
+  },
+  {
+    name: 'deleteOrderItem',
+    method: 'delete' as const,
+    request: (options?: { showLoading?: boolean }) =>
+      APICallsProvider.deleteOrderItem(102, options),
+  },
+])('APICallsProvider.$name: indicador de carga', ({ method, request }) => {
+  it('conserva la carga global por defecto para los demás consumidores', async () => {
+    const data = { id: 42 }
+    vi.mocked(http[method]).mockResolvedValue({ data })
+
+    const pendingRequest = request()
+    expect(appLoading.value).toBe(true)
+    await expect(pendingRequest).resolves.toEqual(data)
+    expect(appLoading.value).toBe(false)
+  })
+
+  it('libera la carga global cuando falla la solicitud', async () => {
+    vi.mocked(http[method]).mockRejectedValue(new Error('Network error'))
+
+    const pendingRequest = request()
+    expect(appLoading.value).toBe(true)
+    await expect(pendingRequest).resolves.toBeNull()
+    expect(appLoading.value).toBe(false)
+    expect(ElMessage).toHaveBeenCalled()
+  })
+
+  it.each([false, true])(
+    'no altera la carga global (%s) en segundo plano',
+    async (initialLoading) => {
+      const data = { id: 42 }
+      vi.mocked(http[method]).mockResolvedValue({ data })
+      setAppLoading(initialLoading)
+      const onLoadingChange = vi.fn()
+      const stop = watch(appLoading, onLoadingChange, { flush: 'sync' })
+
+      try {
+        await expect(request({ showLoading: false })).resolves.toEqual(data)
+        expect(appLoading.value).toBe(initialLoading)
+        expect(onLoadingChange).not.toHaveBeenCalled()
+      } finally {
+        stop()
+        setAppLoading(false)
+      }
+    },
+  )
+
+  it('no activa la carga global tampoco si falla en segundo plano', async () => {
+    vi.mocked(http[method]).mockRejectedValue(new Error('Network error'))
+    const onLoadingChange = vi.fn()
+    const stop = watch(appLoading, onLoadingChange, { flush: 'sync' })
+
+    try {
+      await expect(request({ showLoading: false })).resolves.toBeNull()
+      expect(onLoadingChange).not.toHaveBeenCalled()
+      expect(ElMessage).toHaveBeenCalled()
+    } finally {
+      stop()
+    }
+  })
 })
 
 describe('APICallsProvider.login', () => {

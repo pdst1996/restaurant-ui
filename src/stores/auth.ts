@@ -3,15 +3,22 @@ import { defineStore } from 'pinia'
 import { getExpiry, isExpired, session } from '@/api/session'
 import { authService } from '@/api/authService'
 import type { UserResponse } from '@/api/types'
-
-const MAX_TIMEOUT = 2_147_483_647
+import { MAX_TIMEOUT } from '@/common/Constants'
 
 export const useAuthStore = defineStore('auth', () => {
   const token = ref<string | null>(session.get())
-  const user = ref<UserResponse | null>(null)
+  const user = ref<UserResponse | null>(session.getUser())
   let timer: number | undefined
 
   const isAuthenticated = computed(() => !!token.value)
+
+  function login(newToken: string, newUser: UserResponse) {
+    token.value = newToken
+    user.value = newUser
+    session.set(newToken)
+    session.setUser(newUser)
+    if (checkSession()) scheduleExpiry()
+  }
 
   function logout() {
     clearTimeout(timer)
@@ -36,26 +43,26 @@ export const useAuthStore = defineStore('auth', () => {
     }, delay)
   }
 
-  function login(newToken: string) {
-    token.value = newToken
-    user.value = null
-    session.set(newToken)
-    if (checkSession()) scheduleExpiry()
-  }
-
   async function init() {
     if (!checkSession()) return
+
     scheduleExpiry()
+
     try {
-      user.value = await authService.me()
-    } catch {
-      // El interceptor cierra la sesión ante un 401, no ante errores de red.
+      const response = await authService.me()
+
+      if (response?.success && response.data) {
+        user.value = response.data
+        session.setUser(response.data)
+      }
+    } catch (error) {
+      console.error('[AUTH INIT] Error refreshing user:', error)
     }
   }
 
   function syncToken(newToken: string | null) {
     token.value = newToken
-    user.value = null
+    user.value = newToken ? session.getUser() : null
     if (checkSession()) scheduleExpiry()
     else clearTimeout(timer)
   }

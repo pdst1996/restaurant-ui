@@ -20,8 +20,8 @@ const { t } = useI18n()
 async function handleLogin() {
   const loginRequest: LoginRequest = { user: username.value, password: password.value }
   const data: LoginResponse | null = await APICallsProvider.login(loginRequest);
-  if (data?.token !== undefined) {
-    login(data?.token || "")
+  if (data?.token && data.user) {
+    login(data?.token, data?.user)
     router.push((route.query.redirect as string) || '/')
   }
 }
@@ -60,13 +60,13 @@ async function handleLogin() {
 
         <el-form class="login-form" label-position="top" @submit.prevent="handleLogin">
           <el-form-item :label="t('common.username')">
-            <el-input v-model="username" :placeholder="t('login.usernamePlaceholder')" autocomplete="off"
+            <el-input v-model="username" :placeholder="t('login.usernamePlaceholder')" autocomplete="username"
               :prefix-icon="User" />
           </el-form-item>
 
           <el-form-item :label="t('common.password')">
             <el-input v-model="password" type="password" :placeholder="t('login.passwordPlaceholder')"
-              autocomplete="off" :prefix-icon="Lock" show-password />
+              autocomplete="current-password" :prefix-icon="Lock" show-password />
           </el-form-item>
 
           <el-button class="login-button" native-type="submit" :disabled="!canSubmit">

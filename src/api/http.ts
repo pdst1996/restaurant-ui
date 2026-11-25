@@ -2,9 +2,10 @@ import { pinia } from '@/stores'
 import { useAuthStore } from '@/stores/auth'
 import { session } from './session'
 import axios from 'axios'
+import { BASE_URL } from '@/common/Constants'
 
 const http = axios.create({
-  baseURL: 'http://localhost:8088/api',
+  baseURL: BASE_URL,
 })
 
 // Cuando tengamos JWT, esto lo manda en cada petición

@@ -1,36 +1,50 @@
 {
   "app": {
     "name": "PS Restaurant",
-    "description": "La mejor comida que tu paladar pueda saborear en la coidad de Guadalajara",
+    "description": "La mejor comida de Guadalajara que jamás hayas probado",
     "copyright": "© 2026 PS Solutions. Todos los derechos reservados.",
-    "welcome": "¡Bienvenido!",
-    "enterData": "Ingresa tus datos para acceder.",
-    "office": "Ciudadela",
-    "address": "Av Moctezuma 1437, Jardines del Sol, 45050 Zapopan, Jal."
+    "welcome": "¡Bienvenido de nuevo!",
+    "enterData": "Ingresa tus datos para acceder a tu cuenta."
   },
   "menu": {
     "home": "Inicio",
-    "dashboard": "Dashboard",
-    "logout": "Cerrar sesión",
-    "orders": "Ordenes"
+    "dashboard": "Panel de control",
+    "orders": "Pedidos",
+    "logout": "Cerrar sesión"
   },
   "login": {
     "title": "Iniciar sesión",
-    "username": "Usuario",
+    "username": "Nombre de usuario",
     "password": "Contraseña",
-    "submit": "Entrar",
-    "usernamePlaceholder": "Usuario o correo electrónico",
-    "passwordPlaceholder": "Escribe tu contraseña",
+    "submit": "Iniciar sesión",
+    "usernamePlaceholder": "Nombre de usuario o correo electrónico",
+    "passwordPlaceholder": "Ingresa tu contraseña",
     "secureMessage": "Acceso seguro a tu espacio de trabajo",
     "loginError": "Error al iniciar sesión"
   },
   "common": {
     "welcome": "Bienvenido",
-    "username": "Usuario",
+    "username": "Nombre de usuario",
     "password": "Contraseña",
     "login": "Iniciar sesión",
-    "office": "Sucursal",
-    "cancel": "Cancelar"
+    "cancel": "Cancelar",
+    "close": "Cerrar",
+    "other": "Otro",
+    "noResults": "Sin resultados",
+    "retry": "Reintentar",
+    "confirm": "Confirmar",
+    "done": "Listo",
+    "back": "Volver",
+    "yes": "Sí",
+    "no": "No"
+  },
+  "errors": {
+    "apiError": "Error en la solicitud a la API"
+  },
+  "search": {
+    "placeholder": "Buscar productos, categorías...",
+    "open": "Abrir búsqueda",
+    "close": "Cerrar búsqueda"
   },
   "theme": {
     "switchLabel": "Cambiar tema",
@@ -39,54 +53,104 @@
   },
   "orders": {
     "create": {
-      "title": "Añadir nueva orden",
-      "addProductTitle": "Agregar producto a la orden",
+      "titleCreate": "Crear nuevo pedido",
+      "titleModify": "Modificar orden: {orderNumber}",
+      "addProductTitle": "Agregar productos al pedido",
       "addProduct": "Agregar producto",
-      "addTable": "Añadir mesa",
-      "submit": "Crear orden",
-      "tablePlaceholder": "Seleccione la mesa",
-      "customerNamePlaceholder": "Escriba el nombre del cliente",
-      "productPlaceholder": "Escribe el ID o nombre del producto",
-      "otherAllergiesPlaceholder": "Describa las alergias",
+      "addTable": "Agregar mesa",
+      "submit": "Crear pedido",
+      "submitNewChanges": "Guardar cambios",
+      "draft": "Guardar borrador",
+      "cancel": "Salir",
+      "tablePlaceholder": "Selecciona una mesa",
+      "customerNamePlaceholder": "Ingresa el nombre del cliente",
+      "productPlaceholder": "Ingresa el ID o nombre del producto",
+      "otherAllergiesPlaceholder": "Describe las alergias",
+      "searchMenuPlaceholder": "Buscar productos del menú...",
+      "removeProduct": "Eliminar producto",
+      "summaryTitle": "Resumen del pedido",
+      "confirmSubmit": "Confirmar pedido",
+      "confirmRemove": "¿Seguro que quieres eliminar el producto?",
+      "drafts": {
+        "title": "Tienes órdenes en borrador",
+        "description": "Puedes retomar una de tus órdenes en borrador o crear una nueva sin modificar las anteriores.",
+        "orderNumber": "Número de orden",
+        "actions": "Acciones",
+        "resume": "Retomar",
+        "cancel": "Cancelar orden",
+        "createNew": "Crear nueva orden"
+      },
+      "details": {
+        "title": "Selecciona los ingredientes que deseas agregar de {product} a tu pedido",
+        "options": "Opciones disponibles",
+        "size": "Tamaño",
+        "selectSize": "Selecciona un tamaño",
+        "notes": "Notas"
+      },
       "fields": {
         "table": "Mesa",
+        "waiterId": "Mesero",
         "customerName": "Nombre del cliente",
         "allergies": "Alergias",
+        "otherAllergies": "Otras alergias",
         "products": "Productos",
         "product": "Producto",
         "notes": "Notas",
-        "takeaway": "Para llevar"
+        "takeaway": "Para llevar",
+        "attributes": "Opciones",
+        "size": "Tamaño",
+        "quantity": "Cantidad"
       },
       "allergens": {
         "gluten": "Gluten",
-        "nuts": "Nueces",
+        "nuts": "Frutos secos",
         "milk": "Leche",
         "other": "Otros"
       },
       "messages": {
-        "productAdded": "Producto '{productName}' agregado a la orden.",
-        "productAlreadyAdded": "Este producto ya está en la orden."
-      },
-      "productNames": {
-        "0001": "Chilaquiles Verdes", "0002": "Chilaquiles Rojos", "0003": "Chilaquiles Mixtos",
-        "0004": "Chilaquiles con Pollo", "0005": "Chilaquiles con Arrachera", "0006": "Huevos Rancheros",
-        "0007": "Huevos con Jamón", "0008": "Huevos a la Mexicana", "0009": "Huevos con Chorizo",
-        "0010": "Molletes", "0011": "Tacos al Pastor", "0012": "Tacos de Arrachera",
-        "0013": "Tacos de Birria", "0014": "Tacos de Pollo", "0015": "Tacos de Camarón",
-        "0016": "Hamburguesa Clásica", "0017": "Hamburguesa BBQ", "0018": "Hamburguesa Mexicana",
-        "0019": "Hamburguesa de Pollo", "0020": "Quesadilla de Queso", "0021": "Quesadilla de Arrachera",
-        "0022": "Quesadilla de Pollo", "0023": "Enchiladas Verdes", "0024": "Enchiladas Rojas",
-        "0025": "Enchiladas Suizas", "0026": "Burrito de Res", "0027": "Burrito de Pollo",
-        "0028": "Burrito Vegetariano", "0029": "Torta Ahogada", "0030": "Torta de Pierna",
-        "0031": "Parrillada", "0032": "Arrachera", "0033": "Fajitas de Pollo",
-        "0034": "Salmón a la Parrilla", "0035": "Guacamole", "0036": "Nachos",
-        "0037": "Papas Fritas", "0038": "Aros de Cebolla", "0039": "Ensalada de la Casa",
-        "0040": "Ensalada César", "0041": "Café Americano", "0042": "Café Latte",
-        "0043": "Cappuccino", "0044": "Chocolate Caliente", "0045": "Limonada",
-        "0046": "Agua de Horchata", "0047": "Agua de Jamaica", "0048": "Jugo de Naranja",
-        "0049": "Jugo Verde", "0050": "Refresco", "0051": "Brownie",
-        "0052": "Pastel de Chocolate", "0053": "Flan Napolitano", "0054": "Cheesecake", "0055": "Churros"
+        "waiterRequired": "No se pudo identificar al mesero. Inicia sesión para crear una orden.",
+        "productAdded": "El producto '{productName}' se agregó al pedido.",
+        "productAlreadyAdded": "Este producto ya se encuentra en el pedido.",
+        "orderCancelled": "Order cancelada",
+        "draftSaved": "Borrador guardado exitosamente",
+        "orderCreated": "Orden creada exitosamente",
+        "orderUpdated": "Orden actualizada correctamente",
+        "onlyPendingItemsRemovable": "Solo puedes eliminar los productos pendientes.",
+        "itemAdded": "Producto agregado",
+        "itemRemoved": "Producto eliminado",
+        "refreshFailed": "El cambio se guardó, pero no se pudo actualizar la orden. Reintenta la consulta antes de continuar."
       }
     }
+  },
+  "floorPlan": {
+    "newFloor": "Nuevo piso",
+    "fit": "Ajustar a pantalla",
+    "save": "Guardar",
+    "discard": "Descartar cambios",
+    "status": {
+      "FREE": "Disponible",
+      "OCCUPIED": "Ocupada",
+      "OUT_OF_SERVICE": "Fuera de servicio"
+    },
+    "allPlaced": "Todos colocados",
+    "unplaced": "Sin colocar",
+    "place": "Colocar",
+    "newTable": "Nueva mesa",
+    "elements": "Elementos",
+    "people": "Personas",
+    "noFloors": "No hay pisos disponibles",
+    "table": "Mesa",
+    "rect": "Rectangular",
+    "round": "Redonda",
+    "tableName": "Nombre de la mesa",
+    "capacity": "Capacidad",
+    "shape": "Forma",
+    "floor": "Piso",
+    "text": "Texto",
+    "height": "Altura",
+    "width": "Ancho",
+    "rotation": "Rotación",
+    "removeFromPlan": "Quitar del plano",
+    "delete": "Eliminar"
   }
 }

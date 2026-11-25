@@ -21,7 +21,7 @@ const router = createRouter({
       component: MainLayout,
       children: [
         { path: '', name: 'home', component: HomeView, meta: { requiresAuth: true } },
-        { path: 'orders', name: 'orders', component: OrderView, meta: { requiresAuth: true } },
+        { path: 'orders', name: 'orders', component: () => import('@/views/orders/OrderView.vue'), meta: { requiresAuth: true } },
       ],
     },
     {

@@ -1,880 +1,483 @@
 <script lang="ts" setup>
-import { ref } from 'vue'
-import { ElMessage } from 'element-plus'
+import { computed, onMounted, ref, watch } from 'vue'
+import {
+  ArrowRight,
+  CaretBottom,
+  CaretTop,
+  Food,
+  Money,
+  Plus,
+  Service,
+  Tickets,
+  User,
+} from '@element-plus/icons-vue'
 import DataTable from '@/components/DataTable.vue'
 import CreateOrderView from './CreateOrderView.vue'
+import type { FilterOrderRequest, OrderResponse } from '../../api/types.ts'
+import APICallsProvider from '@/common/APICallsProvider.ts'
+import { useAuth } from '@/composables/useAuth.ts'
 
-interface Order {
-    id: string
-    table: string
-    name: string
-    itemsQty: number
-    total: number
-    server: string
-    createdTimestamp?: string
-    items: Array<{
-        name: string
-        quantity: number
-        price: number
-    }>
-}
+const { user } = useAuth()
 
-const initialOrders: Order[] = [
-    {
-        "id": "0001",
-        "table": "1",
-        "name": "Daniel",
-        "itemsQty": 3,
-        "total": 420,
-        "server": "Poncho",
-        "createdTimestamp": "2026-09-23T20:45:12Z",
-        "items": [
-            {
-                "name": "Queso",
-                "quantity": 1,
-                "price": 20
-            },
-            {
-                "name": "Chilaquiles Verdes",
-                "quantity": 2,
-                "price": 200
-            }
-        ]
-    },
-    {
-        "id": "0002",
-        "table": "19",
-        "name": "Diego",
-        "itemsQty": 3,
-        "total": 340,
-        "server": "Poncho",
-        "createdTimestamp": "2026-09-23T21:00:44Z",
-        "items": [
-            {
-                "name": "Salsa",
-                "quantity": 1,
-                "price": 20
-            },
-            {
-                "name": "Chilaquiles Rojos",
-                "quantity": 2,
-                "price": 200
-            }
-        ]
-    },
-    {
-        "id": "0003",
-        "table": "6",
-        "name": "Jennie",
-        "itemsQty": 2,
-        "total": 902,
-        "server": "Ana",
-        "createdTimestamp": "2026-09-23T21:01:44Z",
-        "items": [
-            {
-                "name": "Salsa",
-                "quantity": 1,
-                "price": 20
-            },
-            {
-                "name": "Chilaquiles Rojos",
-                "quantity": 2,
-                "price": 200
-            }
-        ]
-    },
-    {
-        "id": "0004",
-        "table": "12",
-        "name": "Sofía",
-        "itemsQty": 4,
-        "total": 580,
-        "server": "Carlos",
-        "createdTimestamp": "2026-09-23T21:05:18Z",
-        "items": [
-            {
-                "name": "Café Latte",
-                "quantity": 2,
-                "price": 80
-            },
-            {
-                "name": "Huevos Rancheros",
-                "quantity": 1,
-                "price": 180
-            },
-            {
-                "name": "Pan Dulce",
-                "quantity": 1,
-                "price": 60
-            }
-        ]
-    },
-    {
-        "id": "0005",
-        "table": "3",
-        "name": "Luis",
-        "itemsQty": 3,
-        "total": 450,
-        "server": "Mariana",
-        "createdTimestamp": "2026-09-23T21:08:32Z",
-        "items": [
-            {
-                "name": "Hamburguesa Clásica",
-                "quantity": 2,
-                "price": 180
-            },
-            {
-                "name": "Papas Fritas",
-                "quantity": 1,
-                "price": 90
-            }
-        ]
-    },
-    {
-        "id": "0006",
-        "table": "8",
-        "name": "Valeria",
-        "itemsQty": 5,
-        "total": 720,
-        "server": "Poncho",
-        "createdTimestamp": "2026-09-23T21:12:07Z",
-        "items": [
-            {
-                "name": "Tacos al Pastor",
-                "quantity": 3,
-                "price": 120
-            },
-            {
-                "name": "Guacamole",
-                "quantity": 1,
-                "price": 90
-            },
-            {
-                "name": "Agua de Horchata",
-                "quantity": 1,
-                "price": 60
-            }
-        ]
-    },
-    {
-        "id": "0007",
-        "table": "15",
-        "name": "Andrés",
-        "itemsQty": 2,
-        "total": 390,
-        "server": "Ana",
-        "createdTimestamp": "2026-09-23T21:15:21Z",
-        "items": [
-            {
-                "name": "Enchiladas Suizas",
-                "quantity": 1,
-                "price": 220
-            },
-            {
-                "name": "Limonada",
-                "quantity": 1,
-                "price": 70
-            }
-        ]
-    },
-    {
-        "id": "0008",
-        "table": "4",
-        "name": "Camila",
-        "itemsQty": 4,
-        "total": 510,
-        "server": "Carlos",
-        "createdTimestamp": "2026-09-23T21:18:45Z",
-        "items": [
-            {
-                "name": "Molletes",
-                "quantity": 2,
-                "price": 140
-            },
-            {
-                "name": "Café Americano",
-                "quantity": 2,
-                "price": 60
-            }
-        ]
-    },
-    {
-        "id": "0009",
-        "table": "21",
-        "name": "Mateo",
-        "itemsQty": 3,
-        "total": 680,
-        "server": "Mariana",
-        "createdTimestamp": "2026-09-23T21:22:10Z",
-        "items": [
-            {
-                "name": "Corte de Res",
-                "quantity": 1,
-                "price": 480
-            },
-            {
-                "name": "Papas Fritas",
-                "quantity": 2,
-                "price": 100
-            }
-        ]
-    },
-    {
-        "id": "0010",
-        "table": "7",
-        "name": "Andrea",
-        "itemsQty": 2,
-        "total": 310,
-        "server": "Poncho",
-        "createdTimestamp": "2026-09-23T21:25:36Z",
-        "items": [
-            {
-                "name": "Chilaquiles Verdes",
-                "quantity": 1,
-                "price": 220
-            },
-            {
-                "name": "Jugo de Naranja",
-                "quantity": 1,
-                "price": 90
-            }
-        ]
-    },
-    {
-        "id": "0011",
-        "table": "10",
-        "name": "Fernando",
-        "itemsQty": 4,
-        "total": 760,
-        "server": "Ana",
-        "createdTimestamp": "2026-09-23T21:29:02Z",
-        "items": [
-            {
-                "name": "Pizza Pepperoni",
-                "quantity": 1,
-                "price": 420
-            },
-            {
-                "name": "Refresco",
-                "quantity": 2,
-                "price": 70
-            },
-            {
-                "name": "Brownie",
-                "quantity": 1,
-                "price": 200
-            }
-        ]
-    },
-    {
-        "id": "0012",
-        "table": "2",
-        "name": "Renata",
-        "itemsQty": 3,
-        "total": 430,
-        "server": "Carlos",
-        "createdTimestamp": "2026-09-23T21:32:27Z",
-        "items": [
-            {
-                "name": "Tostadas de Pollo",
-                "quantity": 2,
-                "price": 150
-            },
-            {
-                "name": "Agua de Jamaica",
-                "quantity": 1,
-                "price": 60
-            }
-        ]
-    },
-    {
-        "id": "0013",
-        "table": "18",
-        "name": "Alejandro",
-        "itemsQty": 3,
-        "total": 520,
-        "server": "Mariana",
-        "createdTimestamp": "2026-09-23T21:35:41Z",
-        "items": [
-            {
-                "name": "Club Sandwich",
-                "quantity": 1,
-                "price": 280
-            },
-            {
-                "name": "Papas Fritas",
-                "quantity": 1,
-                "price": 120
-            },
-            {
-                "name": "Refresco",
-                "quantity": 1,
-                "price": 60
-            }
-        ]
-    },
-    {
-        "id": "0014",
-        "table": "5",
-        "name": "Paola",
-        "itemsQty": 2,
-        "total": 360,
-        "server": "Poncho",
-        "createdTimestamp": "2026-09-23T21:38:55Z",
-        "items": [
-            {
-                "name": "Enchiladas Rojas",
-                "quantity": 1,
-                "price": 260
-            },
-            {
-                "name": "Café Latte",
-                "quantity": 1,
-                "price": 80
-            }
-        ]
-    },
-    {
-        "id": "0015",
-        "table": "14",
-        "name": "Sebastián",
-        "itemsQty": 5,
-        "total": 890,
-        "server": "Ana",
-        "createdTimestamp": "2026-09-23T21:42:13Z",
-        "items": [
-            {
-                "name": "Parrillada",
-                "quantity": 2,
-                "price": 350
-            },
-            {
-                "name": "Guacamole",
-                "quantity": 1,
-                "price": 90
-            },
-            {
-                "name": "Refresco",
-                "quantity": 2,
-                "price": 50
-            }
-        ]
-    },
-    {
-        "id": "0016",
-        "table": "9",
-        "name": "Natalia",
-        "itemsQty": 3,
-        "total": 475,
-        "server": "Carlos",
-        "createdTimestamp": "2026-09-23T21:45:28Z",
-        "items": [
-            {
-                "name": "Hamburguesa BBQ",
-                "quantity": 1,
-                "price": 290
-            },
-            {
-                "name": "Papas Fritas",
-                "quantity": 1,
-                "price": 95
-            },
-            {
-                "name": "Limonada",
-                "quantity": 1,
-                "price": 70
-            }
-        ]
-    },
-    {
-        "id": "0017",
-        "table": "23",
-        "name": "Jorge",
-        "itemsQty": 4,
-        "total": 610,
-        "server": "Mariana",
-        "createdTimestamp": "2026-09-23T21:48:42Z",
-        "items": [
-            {
-                "name": "Tacos de Arrachera",
-                "quantity": 3,
-                "price": 150
-            },
-            {
-                "name": "Agua de Horchata",
-                "quantity": 1,
-                "price": 70
-            },
-            {
-                "name": "Salsa",
-                "quantity": 1,
-                "price": 20
-            }
-        ]
-    },
-    {
-        "id": "0018",
-        "table": "11",
-        "name": "Mónica",
-        "itemsQty": 2,
-        "total": 330,
-        "server": "Poncho",
-        "createdTimestamp": "2026-09-23T21:51:09Z",
-        "items": [
-            {
-                "name": "Chilaquiles Rojos",
-                "quantity": 1,
-                "price": 230
-            },
-            {
-                "name": "Jugo Verde",
-                "quantity": 1,
-                "price": 100
-            }
-        ]
-    },
-    {
-        "id": "0019",
-        "table": "16",
-        "name": "Ricardo",
-        "itemsQty": 3,
-        "total": 570,
-        "server": "Ana",
-        "createdTimestamp": "2026-09-23T21:54:37Z",
-        "items": [
-            {
-                "name": "Burrito de Res",
-                "quantity": 2,
-                "price": 220
-            },
-            {
-                "name": "Refresco",
-                "quantity": 1,
-                "price": 60
-            }
-        ]
-    },
-    {
-        "id": "0020",
-        "table": "20",
-        "name": "Claudia",
-        "itemsQty": 4,
-        "total": 690,
-        "server": "Carlos",
-        "createdTimestamp": "2026-09-23T21:57:11Z",
-        "items": [
-            {
-                "name": "Pasta Alfredo",
-                "quantity": 2,
-                "price": 260
-            },
-            {
-                "name": "Pan de Ajo",
-                "quantity": 1,
-                "price": 80
-            },
-            {
-                "name": "Limonada",
-                "quantity": 1,
-                "price": 70
-            }
-        ]
-    },
-    {
-        "id": "0021",
-        "table": "13",
-        "name": "Emiliano",
-        "itemsQty": 3,
-        "total": 480,
-        "server": "Mariana",
-        "createdTimestamp": "2026-09-23T22:00:26Z",
-        "items": [
-            {
-                "name": "Torta Ahogada",
-                "quantity": 2,
-                "price": 190
-            },
-            {
-                "name": "Agua de Jamaica",
-                "quantity": 1,
-                "price": 60
-            }
-        ]
-    },
-    {
-        "id": "0022",
-        "table": "24",
-        "name": "Laura",
-        "itemsQty": 2,
-        "total": 410,
-        "server": "Poncho",
-        "createdTimestamp": "2026-09-23T22:03:44Z",
-        "items": [
-            {
-                "name": "Enchiladas Suizas",
-                "quantity": 1,
-                "price": 300
-            },
-            {
-                "name": "Café Latte",
-                "quantity": 1,
-                "price": 110
-            }
-        ]
-    },
-    {
-        "id": "0023",
-        "table": "17",
-        "name": "Bruno",
-        "itemsQty": 5,
-        "total": 820,
-        "server": "Ana",
-        "createdTimestamp": "2026-09-23T22:06:18Z",
-        "items": [
-            {
-                "name": "Costillas BBQ",
-                "quantity": 2,
-                "price": 320
-            },
-            {
-                "name": "Papas Fritas",
-                "quantity": 1,
-                "price": 100
-            },
-            {
-                "name": "Refresco",
-                "quantity": 2,
-                "price": 50
-            }
-        ]
-    },
-    {
-        "id": "0024",
-        "table": "25",
-        "name": "Fernanda",
-        "itemsQty": 3,
-        "total": 540,
-        "server": "Carlos",
-        "createdTimestamp": "2026-09-23T22:09:35Z",
-        "items": [
-            {
-                "name": "Nachos",
-                "quantity": 1,
-                "price": 180
-            },
-            {
-                "name": "Quesadilla de Arrachera",
-                "quantity": 1,
-                "price": 290
-            },
-            {
-                "name": "Agua de Horchata",
-                "quantity": 1,
-                "price": 70
-            }
-        ]
-    },
-    {
-        "id": "0025",
-        "table": "22",
-        "name": "Iván",
-        "itemsQty": 4,
-        "total": 630,
-        "server": "Mariana",
-        "createdTimestamp": "2026-09-23T22:12:49Z",
-        "items": [
-            {
-                "name": "Chilaquiles Verdes",
-                "quantity": 2,
-                "price": 220
-            },
-            {
-                "name": "Huevo Extra",
-                "quantity": 1,
-                "price": 60
-            },
-            {
-                "name": "Jugo de Naranja",
-                "quantity": 1,
-                "price": 90
-            }
-        ]
-    },
-    {
-        "id": "0026",
-        "table": "26",
-        "name": "Regina",
-        "itemsQty": 2,
-        "total": 350,
-        "server": "Poncho",
-        "createdTimestamp": "2026-09-23T22:15:22Z",
-        "items": [
-            {
-                "name": "Pizza Margarita",
-                "quantity": 1,
-                "price": 280
-            },
-            {
-                "name": "Refresco",
-                "quantity": 1,
-                "price": 70
-            }
-        ]
-    },
-    {
-        "id": "0027",
-        "table": "27",
-        "name": "Óscar",
-        "itemsQty": 3,
-        "total": 460,
-        "server": "Ana",
-        "createdTimestamp": "2026-09-23T22:18:06Z",
-        "items": [
-            {
-                "name": "Tacos de Birria",
-                "quantity": 2,
-                "price": 180
-            },
-            {
-                "name": "Consomé",
-                "quantity": 1,
-                "price": 100
-            }
-        ]
-    },
-    {
-        "id": "0028",
-        "table": "28",
-        "name": "Patricia",
-        "itemsQty": 4,
-        "total": 740,
-        "server": "Carlos",
-        "createdTimestamp": "2026-09-23T22:21:33Z",
-        "items": [
-            {
-                "name": "Salmón a la Parrilla",
-                "quantity": 1,
-                "price": 480
-            },
-            {
-                "name": "Ensalada",
-                "quantity": 1,
-                "price": 140
-            },
-            {
-                "name": "Agua Mineral",
-                "quantity": 2,
-                "price": 60
-            }
-        ]
-    },
-    {
-        "id": "0029",
-        "table": "29",
-        "name": "Héctor",
-        "itemsQty": 3,
-        "total": 520,
-        "server": "Mariana",
-        "createdTimestamp": "2026-09-23T22:24:57Z",
-        "items": [
-            {
-                "name": "Pozole",
-                "quantity": 2,
-                "price": 190
-            },
-            {
-                "name": "Agua de Jamaica",
-                "quantity": 1,
-                "price": 70
-            }
-        ]
-    },
-    {
-        "id": "0030",
-        "table": "30",
-        "name": "Gabriela",
-        "itemsQty": 4,
-        "total": 670,
-        "server": "Poncho",
-        "createdTimestamp": "2026-09-23T22:28:14Z",
-        "items": [
-            {
-                "name": "Fajitas de Pollo",
-                "quantity": 2,
-                "price": 240
-            },
-            {
-                "name": "Guacamole",
-                "quantity": 1,
-                "price": 100
-            },
-            {
-                "name": "Limonada",
-                "quantity": 1,
-                "price": 90
-            }
-        ]
-    }
-];
-
-
-function getHourFromTimestamp(date: string | undefined): string {
-    if (!date) return "";
-    const rowDate = new Date(date);
-    return rowDate.getHours().toString().padStart(2, '0') + ":" + rowDate.getMinutes().toString().padStart(2, '0');
-}
-
-function cloneOrder(order: Order): Order {
-    return {
-        ...order,
-        items: order.items.map((item) => ({ ...item })),
-    }
-}
-
-// Each table owns its own collection and pagination state.
-const activeOrders = ref(initialOrders.map(cloneOrder))
-const dailyOrders = ref(initialOrders.filter((order) => order.server === 'Poncho').map(cloneOrder))
+// Table variables
+const activeOrders = ref<OrderResponse[]>([]);
+const waiterOrders = ref<OrderResponse[]>([]);
 const activeOrdersPage = ref(1)
 const activeOrdersPageSize = ref(10)
-const dailyOrdersPage = ref(1)
-const dailyOrdersPageSize = ref(10)
+const waiterOrdersPage = ref(1)
+const waiterOrdersPageSize = ref(10)
 
+// Order variables
+const orderToModify = ref<OrderResponse>()
 
-function editOrder(order: Order): void {
-    ElMessage.info(`La edición de la orden ${order.id} estará disponible próximamente.`)
-}
+// Modal variables
 const createOrderModal = ref(false)
+const isStartingOrder = ref(false)
+const ordersDialogVisible = ref(false)
+const ordersView = ref<'active' | 'mine'>('active')
 
+onMounted(() => {
+  refreshTables();
+})
+
+const refreshTables = async () => {
+  await Promise.all([
+    fetchOrders(),
+    fetchWaiterOrders()
+  ])
+}
+
+const fetchOrders = async (): Promise<void> => {
+  const filterOrders: FilterOrderRequest = {};
+  activeOrders.value = (await APICallsProvider.getOrders(filterOrders)) ?? [];
+};
+
+const fetchWaiterOrders = async (): Promise<void> => {
+  const waiterId = user.value?.id
+  if (!waiterId) {
+    waiterOrders.value = []
+    return
+  }
+  const filterOrders: FilterOrderRequest = { waiterId };
+  waiterOrders.value = (await APICallsProvider.getOrders(filterOrders)) ?? [];
+};
+
+function getHourFromTimestamp(date: string | undefined): string {
+  if (!date) return ''
+  const rowDate = new Date(date)
+  return (
+    rowDate.getHours().toString().padStart(2, '0') +
+    ':' +
+    rowDate.getMinutes().toString().padStart(2, '0')
+  )
+}
+
+function openNewOrder(): void {
+  orderToModify.value = undefined
+  createOrderModal.value = true
+}
+
+function editOrder(order: OrderResponse): void {
+  orderToModify.value = order
+  ordersDialogVisible.value = false
+  createOrderModal.value = true
+}
+
+const ordersDialogTitle = computed(() =>
+  ordersView.value === 'active' ? 'Órdenes activas' : 'Mis órdenes',
+)
+const visibleOrders = computed(() =>
+  ordersView.value === 'active' ? activeOrders.value : waiterOrders.value,
+)
+const ordersPage = computed({
+  get: () => (ordersView.value === 'active' ? activeOrdersPage.value : waiterOrdersPage.value),
+  set: (page: number) => {
+    if (ordersView.value === 'active') activeOrdersPage.value = page
+    else waiterOrdersPage.value = page
+  },
+})
+const ordersPageSize = computed({
+  get: () =>
+    ordersView.value === 'active' ? activeOrdersPageSize.value : waiterOrdersPageSize.value,
+  set: (size: number) => {
+    if (ordersView.value === 'active') activeOrdersPageSize.value = size
+    else waiterOrdersPageSize.value = size
+  },
+})
+
+const openOrdersDialog = async (view: 'active' | 'mine'): Promise<void> => {
+  if (view === 'active') {
+    await fetchOrders();
+  }
+  else {
+    await fetchWaiterOrders();
+  }
+  ordersView.value = view
+  ordersDialogVisible.value = true
+}
+
+watch(createOrderModal, (open) => {
+  if (open) return
+  orderToModify.value = undefined
+  void refreshTables()
+})
 </script>
 
 <template>
+  <div class="orders-page">
+    <header class="page-heading">
+      <span class="eyebrow">TODO LISTO PARA EL SERVICIO</span>
+      <h1>Órdenes</h1>
+    </header>
 
-    <CreateOrderView v-model="createOrderModal"></CreateOrderView>
-
-    <el-row :gutter="20">
-        <el-col :span="24">
-            <div class="orders-table">
-                <el-card class="orders-card">
-                    <template #header>
-                        <el-row :gutter="20">
-                            <el-col :span="14">
-                                <div class="card-active-orders">
-                                    Órdenes activas
-                                </div>
-                            </el-col>
-                            <el-col :span="10">
-                                <div class="" style="text-align: right;">
-                                    <el-button class="login-button" @click="createOrderModal = true">
-                                        Nueva orden
-                                    </el-button>
-                                </div>
-                            </el-col>
-                        </el-row>
-                    </template>
-                    <DataTable v-model:current-page="activeOrdersPage" v-model:page-size="activeOrdersPageSize"
-                        :data="activeOrders" show-pagination stripe>
-                        <el-table-column prop="table" label="Mesa">
-                            <template #default="scope">
-                                <span class="table-number-column">{{ scope.row.table }}</span>
-                            </template>
-                        </el-table-column>
-                        <el-table-column prop="name" label="Cliente" />
-                        <el-table-column label="Hora">
-                            <template #default="scope">{{ getHourFromTimestamp(scope.row.createdTimestamp) }}</template>
-                        </el-table-column>
-                        <el-table-column prop="itemsQty" label="Articulos" />
-                        <el-table-column prop="total" label="Total" />
-                        <el-table-column prop="server" label="Mesero/a" />
-                        <el-table-column fixed="right" label="Acciones" min-width="120">
-                            <template #default="scope">
-                                <el-button type="primary" round size="small" @click="editOrder(scope.row)">
-                                    Modificar
-                                </el-button>
-                            </template>
-                        </el-table-column>
-                    </DataTable>
-                </el-card>
+    <section aria-label="Acciones de órdenes">
+      <el-row :gutter="20" class="action-cards">
+        <el-col :xs="24" :md="8">
+          <article class="action-card action-card--create">
+            <div class="action-card__top">
+              <el-icon class="action-card__icon" :size="28">
+                <Plus />
+              </el-icon>
             </div>
+            <h2>Nueva orden</h2>
+            <p>Recibe a tus clientes y lleva sus antojos a la cocina.</p>
+            <el-button class="action-card__button" :loading="isStartingOrder" :disabled="isStartingOrder"
+              @click="openNewOrder">
+              Crear nueva orden
+              <el-icon>
+                <ArrowRight />
+              </el-icon>
+            </el-button>
+          </article>
         </el-col>
-    </el-row>
-    <el-row :gutter="20">
-        <el-col :span="24">
-            <div class="orders-table">
-                <el-card class="orders-card">
-                    <template #header>
-                        <div class="card-active-orders">
-                            Tus órdenes del día
-                        </div>
-                    </template>
-                    <DataTable v-model:current-page="dailyOrdersPage" v-model:page-size="dailyOrdersPageSize"
-                        :data="dailyOrders" show-pagination stripe>
-                        <el-table-column prop="table" label="Mesa">
-                            <template #default="scope">
-                                <span class="table-number-column">{{ scope.row.table }}</span>
-                            </template>
-                        </el-table-column>
-                        <el-table-column prop="name" label="Cliente" />
-                        <el-table-column prop="itemsQty" label="Articulos" />
-                        <el-table-column prop="total" label="Total" />
-                    </DataTable>
-                </el-card>
+        <el-col :xs="24" :md="8">
+          <article class="action-card action-card--active">
+            <div class="action-card__top">
+              <el-icon class="action-card__icon" :size="28">
+                <Service />
+              </el-icon>
+              <span class="action-card__badge">{{ activeOrders.length }} en curso</span>
             </div>
+            <h2>Órdenes activas</h2>
+            <p>Todas las ordenes que estan siendo atendidas en este momento.</p>
+            <el-button class="action-card__button" @click="openOrdersDialog('active')">
+              Ver órdenes activas
+              <el-icon>
+                <ArrowRight />
+              </el-icon>
+            </el-button>
+          </article>
         </el-col>
-    </el-row>
+        <el-col :xs="24" :md="8">
+          <article class="action-card action-card--mine">
+            <div class="action-card__top">
+              <el-icon class="action-card__icon" :size="28">
+                <User />
+              </el-icon>
+              <span class="action-card__badge">{{ waiterOrders.length }} órdenes</span>
+            </div>
+            <h2>Mis órdenes</h2>
+            <p>Solo las órdenes que tu has creado.</p>
+            <el-button class="action-card__button" @click="openOrdersDialog('mine')">
+              Ver mis órdenes
+              <el-icon>
+                <ArrowRight />
+              </el-icon>
+            </el-button>
+          </article>
+        </el-col>
+      </el-row>
+    </section>
 
+    <footer class="statistics-section" aria-labelledby="statistics-title">
+      <div class="statistics-heading">
+        <el-icon :size="18">
+          <Tickets />
+        </el-icon>
+        <h2 id="statistics-title">Resumen del día</h2>
+      </div>
+      <el-row :gutter="16" class="statistics-row">
+        <el-col :xs="24" :sm="8">
+          <div class="statistic-card">
+            <el-statistic :value="98500">
+              <template #title>
+                <div class="statistic-title">
+                  Órdenes del día
+                  <el-tooltip effect="dark" content="Total de órdenes registradas hoy" placement="top">
+                    <el-icon style="margin-left: 4px" :size="12">
+                      <Service />
+                    </el-icon>
+                  </el-tooltip>
+                </div>
+              </template>
+            </el-statistic>
+            <div class="statistic-footer">
+              <div class="footer-item">
+                <span>vs. ayer</span>
+                <span class="green">
+                  24%
+                  <el-icon>
+                    <CaretTop />
+                  </el-icon>
+                </span>
+              </div>
+            </div>
+          </div>
+        </el-col>
+        <el-col :xs="24" :sm="8">
+          <div class="statistic-card">
+            <el-statistic :value="693700" :precision="2" prefix="$">
+              <template #title>
+                <div class="statistic-title">
+                  Ventas del día
+                  <el-tooltip effect="dark" content="Importe de las ventas registradas hoy" placement="top">
+                    <el-icon style="margin-left: 4px" :size="12">
+                      <Food />
+                    </el-icon>
+                  </el-tooltip>
+                </div>
+              </template>
+            </el-statistic>
+            <div class="statistic-footer">
+              <div class="footer-item">
+                <span>vs. mes anterior</span>
+                <span class="red">
+                  12%
+                  <el-icon>
+                    <CaretBottom />
+                  </el-icon>
+                </span>
+              </div>
+            </div>
+          </div>
+        </el-col>
+        <el-col :xs="24" :sm="8">
+          <div class="statistic-card">
+            <el-statistic :value="72000" :precision="2" prefix="$">
+              <template #title>
+                <div class="statistic-title">
+                  Propinas del día
+                  <el-tooltip effect="dark" content="Total de propinas registradas hoy" placement="top">
+                    <el-icon style="margin-left: 4px" :size="12">
+                      <Money />
+                    </el-icon>
+                  </el-tooltip>
+                </div>
+              </template>
+            </el-statistic>
+            <div class="statistic-footer">
+              <div class="footer-item">
+                <span>vs. ayer</span>
+                <span class="green">
+                  16%
+                  <el-icon>
+                    <CaretTop />
+                  </el-icon>
+                </span>
+              </div>
+            </div>
+          </div>
+        </el-col>
+      </el-row>
+    </footer>
+  </div>
+
+  <CreateOrderView v-model="createOrderModal" @loading="isStartingOrder = $event" @created="refreshTables"
+    :order-to-modify="orderToModify" />
+
+  <el-dialog v-model="ordersDialogVisible" :title="ordersDialogTitle" width="min(1100px, 94vw)" top="6vh"
+    class="orders-dialog" destroy-on-close>
+    <p class="dialog-description">
+      {{
+        ordersView === 'active'
+          ? 'Consulta los pedidos en curso de todas las mesas.'
+          : 'Consulta tus pedidos del día.'
+      }}
+      <span>{{ visibleOrders.length }} órdenes</span>
+    </p>
+    <DataTable :key="ordersView" v-model:current-page="ordersPage" v-model:page-size="ordersPageSize"
+      :data="visibleOrders" show-pagination stripe max-height="55vh">
+      <el-table-column prop="table" label="Mesa" min-width="75">
+        <template #default="scope">
+          <span class="table-number-column">{{ (scope.row.table?.tableNumber !== undefined ? scope.row.table.tableNumber
+            : '')
+            }}</span>
+        </template>
+      </el-table-column>
+      <el-table-column prop="user" label="Cliente" min-width="75">
+        <template #default="scope">
+          <span class="table-number-column">{{ (scope.row.customer !== undefined ? scope.row.customer : '')
+            }}</span>
+        </template>
+      </el-table-column>
+      <el-table-column label="Hora" min-width="85">
+        <template #default="scope">{{ getHourFromTimestamp(scope.row.createdAt) }}</template>
+      </el-table-column>
+      <el-table-column prop="itemsQty" label="Artículos" min-width="90" />
+      <el-table-column prop="total" label="Total" min-width="120">
+        <template #default="scope">
+          {{ scope.row.total.toLocaleString('es-MX', { style: 'currency', currency: 'MXN' }) }}
+        </template>
+      </el-table-column>
+      <el-table-column v-if="ordersView === 'active'" prop="user" label="Mesero/a" min-width="75">
+        <template #default="scope">
+          <span class="table-number-column">{{ (scope.row.user?.fullName !== undefined ? scope.row.user.fullName : '')
+            }}</span>
+        </template>
+      </el-table-column>
+      <el-table-column v-if="ordersView === 'active'" prop="server" label="Mesero/a" min-width="110" />
+      <el-table-column fixed="right" label="Acciones" min-width="120">
+        <template #default="scope">
+          <el-button type="primary" round size="small" @click="editOrder(scope.row)">
+            Modificar
+          </el-button>
+        </template>
+      </el-table-column>
+      <template #empty>No hay órdenes para mostrar.</template>
+    </DataTable>
+    <template #footer>
+      <el-button @click="ordersDialogVisible = false">Cerrar</el-button>
+    </template>
+  </el-dialog>
 
 
 </template>
 
 <style scoped>
-:deep(.table-number-column) {
-    display: inline-block;
-    font-weight: 700 !important;
+.orders-page {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+  min-height: calc(100dvh - 102px);
+  padding-top: 24px;
 }
 
-.login-button {
-    width: 100%;
-    min-height: 40px;
-    margin-top: 0px;
-    border: 0;
-    border-radius: 10px;
-    color: #fff8ef;
-    background: var(--app-login-accent);
-    box-shadow: 0 10px 18px rgb(84 45 29 / 20%);
-    font-weight: 700;
+.eyebrow {
+  color: var(--app-login-accent);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
 }
 
-.orders-table {
-    width: 100%;
-    padding: 24px;
+.page-heading h1 {
+  margin: 4px 0;
+  color: var(--app-heading);
+  font-size: clamp(28px, 4vw, 36px);
+  font-weight: 750;
+  letter-spacing: -0.04em;
 }
 
-.orders-card {
-    width: 100%;
-    border-radius: 14px;
+.page-heading p {
+  color: var(--app-text-muted);
 }
 
-.card-active-orders {
-    color: var(--el-text-color-primary);
-    font-weight: 700;
-    font-style: normal;
+.statistics-section {
+  margin-top: auto;
+  padding-top: 24px;
+  border-top: 1px solid var(--app-border);
 }
 
-.order-item+.order-item {
-    margin-top: 12px;
+.statistics-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 16px;
+  color: var(--app-text-muted);
 }
 
-.green-dot {
-    padding-top: 40px;
+.statistics-heading h2 {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.statistic-card {
+  height: 100%;
+  padding: 18px 22px;
+  border: 1px solid var(--app-border);
+  border-radius: 16px;
+  background: var(--app-surface-strong);
+}
+
+.el-statistic {
+  --el-statistic-content-font-size: clamp(22px, 2.3vw, 28px);
+}
+
+.statistic-title {
+  display: inline-flex;
+  align-items: center;
+  color: var(--app-text-muted);
+}
+
+.statistic-footer {
+  margin-top: 8px;
+  color: var(--app-text-muted);
+  font-size: 12px;
+}
+
+.statistic-footer .footer-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.statistic-footer .footer-item span:last-child {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.green {
+  padding: 0;
+  color: var(--el-color-success);
+}
+
+.red {
+  color: var(--el-color-danger);
+}
+
+.dialog-description {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 20px;
+  color: var(--app-text-muted);
+}
+
+.dialog-description span {
+  font-weight: 600;
+}
+
+.table-number-column {
+  font-weight: 700;
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .action-card:hover {
+    transform: translateY(-4px);
+    box-shadow: var(--app-shadow);
+  }
+}
+
+@media (max-width: 1100px) {
+  .action-card {
+    padding: 22px;
+  }
 }
 
 @media (max-width: 768px) {
-    .orders-table {
-        padding: 12px 0;
-    }
+  .orders-page {
+    min-height: calc(100dvh - 96px);
+    gap: 24px;
+    padding-top: 12px;
+  }
 
-    .orders-card {
-        width: 100%;
-    }
+  .action-card {
+    min-height: 260px;
+  }
+
+  .action-card__top {
+    margin-bottom: 18px;
+  }
 }
 </style>

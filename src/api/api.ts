@@ -4,7 +4,247 @@
  */
 
 export interface paths {
-    "/api/auth/register": {
+    "/order/orders/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["updateOrder"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/floor/floors/floor-plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["saveLayout"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/user/users": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getUsers"];
+        put?: never;
+        post: operations["createUser"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/table/tables": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getTables"];
+        put?: never;
+        post: operations["createTable"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/role/roles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getRoles"];
+        put?: never;
+        post: operations["createRole"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/plan-element/plan-elements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getElements"];
+        put?: never;
+        post: operations["createElement"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/payment/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getPayments"];
+        put?: never;
+        post: operations["createPayment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/order/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getOrders"];
+        put?: never;
+        post: operations["createOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/order-item/order-items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getOrderItems"];
+        put?: never;
+        post: operations["createOrderItem"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/item/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getItems"];
+        put?: never;
+        post: operations["createItem"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/item-size/item-sizes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getItemSizes"];
+        put?: never;
+        post: operations["createItemSize"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/item-attribute/item-attributes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getItemAttributes"];
+        put?: never;
+        post: operations["createItemAttribute"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/floor/floors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getFloors"];
+        put?: never;
+        post: operations["createFloor"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/element-type/element-types": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getElementTypes"];
+        put?: never;
+        post: operations["createElementType"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/category/categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getCategories"];
+        put?: never;
+        post: operations["createCategory"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/register": {
         parameters: {
             query?: never;
             header?: never;
@@ -20,7 +260,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/auth/login": {
+    "/auth/login": {
         parameters: {
             query?: never;
             header?: never;
@@ -36,7 +276,135 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/me": {
+    "/allergy/allergies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getAllergies"];
+        put?: never;
+        post: operations["createAllergy"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/user/users/count": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getUsersCount"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/table/tables/count": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getTablesCount"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/role/roles/count": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getRolesCount"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/plan-element/plan-elements/count": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["countElements"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/payment/payments/count": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getPaymentsCount"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/order/orders/count": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getOrdersCount"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/order-item/order-items/count": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getOrderItemsCount"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me": {
         parameters: {
             query?: never;
             header?: never;
@@ -52,16 +420,496 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/item/items/count": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getItemsCount"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/item-size/item-sizes/count": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getItemSizesCount"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/item-attribute/item-attributes/count": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getItemAttributesCount"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/floor/floors/count": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["countFloors"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/element-type/element-types/count": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["countElementTypes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/category/categories/count": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getCategoriesCount"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/allergy/allergies/count": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getAllergiesCount"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/order-item/order-items/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["deleteOrderItem"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        UserRequest: {
-            email?: string;
-            password?: string;
-            user?: string;
+        AllergyRequest: {
+            allergyKey: string;
+            displayName: {
+                [key: string]: string;
+            };
+        };
+        AllergyResponse: {
+            /** Format: int64 */
+            id?: number;
+            allergyKey?: string;
+            displayName?: {
+                [key: string]: string;
+            };
+        };
+        CategoryRequest: {
+            categoryKey: string;
+            displayName: {
+                [key: string]: string;
+            };
+        };
+        CategoryResponse: {
+            /** Format: int64 */
+            id?: number;
+            categoryKey?: string;
+            displayName?: {
+                [key: string]: string;
+            };
+        };
+        FloorRequest: {
+            name: string;
+            /** Format: int32 */
+            width?: number;
+            /** Format: int32 */
+            height?: number;
+            /** Format: int32 */
+            sort_order?: number;
+        };
+        FloorResponse: {
+            /** Format: int64 */
+            id?: number;
             name?: string;
-            surName?: string;
+            /** Format: int32 */
+            width?: number;
+            /** Format: int32 */
+            height?: number;
+            /** Format: int32 */
+            sort_order?: number;
+        };
+        ElementPlanRequest: {
+            /** Format: int64 */
+            floorId: number;
+            type: string;
+            /** Format: int32 */
+            x: number;
+            /** Format: int32 */
+            y: number;
+            /** Format: int32 */
+            width: number;
+            /** Format: int32 */
+            height: number;
+            /** Format: int32 */
+            rotation?: number;
+            label?: string;
+        };
+        ElementPlanResponse: {
+            /** Format: int64 */
+            id?: number;
+            /** Format: int64 */
+            floorId?: number;
+            type?: string;
+            /** Format: int32 */
+            x?: number;
+            /** Format: int32 */
+            y?: number;
+            /** Format: int32 */
+            width?: number;
+            /** Format: int32 */
+            height?: number;
+            /** Format: int32 */
+            rotation?: number;
+            label?: string;
+            elementType?: components["schemas"]["ElementTypeResponse"];
+        };
+        ElementTypeResponse: {
+            /** Format: int64 */
+            id?: number;
+            type?: string;
+            label?: {
+                [key: string]: string;
+            };
+            /** Format: int32 */
+            width?: number;
+            /** Format: int32 */
+            height?: number;
+            round?: boolean;
+            fill?: string;
+            stroke?: string;
+        };
+        ElementTypeRequest: {
+            type: string;
+            label: {
+                [key: string]: string;
+            };
+            /** Format: int32 */
+            width: number;
+            /** Format: int32 */
+            height: number;
+            round?: boolean;
+            fill?: string;
+            stroke?: string;
+        };
+        LayoutRequest: {
+            tables?: components["schemas"]["TableLayoutRequest"][];
+            elements?: components["schemas"]["ElementLayoutRequest"][];
+            deletedElementIds?: number[];
+        };
+        ElementLayoutRequest: {
+            /** Format: int64 */
+            id?: number;
+            element: components["schemas"]["ElementPlanRequest"];
+        };
+        TableLayoutRequest: {
+            /** Format: int64 */
+            id?: number;
+            table: components["schemas"]["TableRequest"];
+        };
+        TableRequest: {
+            tableName: string;
+            /** Format: int32 */
+            capacity?: number;
+            /** Format: int64 */
+            floorId: number;
+            /** Format: int32 */
+            x?: number;
+            /** Format: int32 */
+            y?: number;
+            /** Format: int32 */
+            width?: number;
+            /** Format: int32 */
+            height?: number;
+            /** Format: int32 */
+            rotation?: number;
+            /** @enum {string} */
+            shape?: "RECTANGULAR" | "CIRCULAR";
+        };
+        LayoutResponse: {
+            tables?: components["schemas"]["TableResponse"][];
+            elements?: components["schemas"]["ElementPlanResponse"][];
+        };
+        TableResponse: {
+            /** Format: int64 */
+            id?: number;
+            tableName?: string;
+            /** Format: int32 */
+            capacity?: number;
+            /** @enum {string} */
+            status?: "FREE" | "OCCUPIED" | "OUT_OF_SERVICE";
+            floor?: components["schemas"]["FloorResponse"];
+            /** Format: int32 */
+            x?: number;
+            /** Format: int32 */
+            y?: number;
+            /** Format: int32 */
+            width?: number;
+            /** Format: int32 */
+            height?: number;
+            /** Format: int32 */
+            rotation?: number;
+            /** @enum {string} */
+            shape?: "RECTANGULAR" | "CIRCULAR";
+        };
+        ItemAttributeRequest: {
+            attributeKey: string;
+            displayName: {
+                [key: string]: string;
+            };
+        };
+        ItemAttributeResponse: {
+            /** Format: int64 */
+            id?: number;
+            attributeKey?: string;
+            displayName?: {
+                [key: string]: string;
+            };
+        };
+        ItemRequest: {
+            sku: string;
+            displayName: {
+                [key: string]: string;
+            };
+            barcodes?: {
+                [key: string]: Record<string, never>;
+            };
+            description?: string;
+            price: number;
+            /** Format: int64 */
+            categoryId: number;
+            available?: boolean;
+            img?: string;
+            attributeIds?: number[];
+            sizeIds?: number[];
+        };
+        ItemResponse: {
+            /** Format: int64 */
+            id?: number;
+            sku?: string;
+            displayName?: {
+                [key: string]: string;
+            };
+            barcodes?: {
+                [key: string]: Record<string, never>;
+            };
+            description?: string;
+            price?: number;
+            /** Format: int64 */
+            categoryId?: number;
+            available?: boolean;
+            img?: string;
+            availableAttributes?: components["schemas"]["ItemAttributeResponse"][];
+            sizes?: components["schemas"]["ItemSizeResponse"][];
+        };
+        ItemSizeResponse: {
+            /** Format: int64 */
+            id?: number;
+            sizeKey?: string;
+            displayName?: {
+                [key: string]: string;
+            };
+        };
+        ItemSizeRequest: {
+            sizeKey: string;
+            displayName: {
+                [key: string]: string;
+            };
+        };
+        OrderItemRequest: {
+            /** Format: int64 */
+            orderId: number;
+            /** Format: int64 */
+            itemId: number;
+            /** Format: int32 */
+            quantity: number;
+            /** Format: int64 */
+            sizeId: number;
+            attributeIds?: number[];
+            unitPrice: number;
+            notes?: string;
+            /** @enum {string} */
+            status?: "PENDING" | "IN_PREPARATON" | "SERVED";
+        };
+        OrderItemResponse: {
+            /** Format: int64 */
+            id?: number;
+            /** Format: int64 */
+            orderId?: number;
+            item?: components["schemas"]["ItemResponse"];
+            /** Format: int32 */
+            quantity?: number;
+            size?: components["schemas"]["ItemSizeResponse"];
+            attributes?: components["schemas"]["ItemAttributeResponse"][];
+            unitPrice?: number;
+            notes?: string;
+            /** Format: date-time */
+            createdAt?: string;
+            /** @enum {string} */
+            status?: "PENDING" | "IN_PREPARATON" | "SERVED";
+        };
+        OrderRequest: {
+            orderNumber: string;
+            /** Format: int64 */
+            waiterId: number;
+            customer?: string;
+            /** Format: int64 */
+            tableId?: number;
+            allergyIds?: number[];
+            /** @enum {string} */
+            status?: "OPEN" | "DRAFT" | "CONFIRMED" | "PREPARING" | "READY" | "SERVED" | "PAID" | "CANCELLED";
+            togo?: boolean;
+            total?: number;
+            otherAllergies?: string;
+            notes?: string;
+        };
+        OrderResponse: {
+            /** Format: int64 */
+            id?: number;
+            orderNumber?: string;
+            user?: components["schemas"]["UserResponse"];
+            customer?: string;
+            allergies?: components["schemas"]["AllergyResponse"][];
+            table?: components["schemas"]["TableResponse"];
+            items?: components["schemas"]["OrderItemResponse"][];
+            payments?: components["schemas"]["PaymentResponse"][];
+            /** @enum {string} */
+            status?: "OPEN" | "DRAFT" | "CONFIRMED" | "PREPARING" | "READY" | "SERVED" | "PAID" | "CANCELLED";
+            togo?: boolean;
+            total?: number;
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: int32 */
+            itemsQty?: number;
+            otherAllergies?: string;
+            notes?: string;
+        };
+        PaymentResponse: {
+            /** Format: int64 */
+            id?: number;
+            /** Format: int64 */
+            orderId?: number;
+            amount?: number;
+            /** @enum {string} */
+            method?: "CASH" | "CARD" | "TRANSFER";
+            /** Format: date-time */
+            createdAt?: string;
+        };
+        RoleResponse: {
+            /** Format: int64 */
+            id?: number;
+            name?: string;
+            active?: boolean;
+        };
+        UserResponse: {
+            /** Format: int64 */
+            id?: number;
+            email?: string;
+            user?: string;
+            fullName?: string;
+            role?: components["schemas"]["RoleResponse"];
+            active?: boolean;
+        };
+        PaymentRequest: {
+            /** Format: int64 */
+            orderId: number;
+            amount: number;
+            /** @enum {string} */
+            method: "CASH" | "CARD" | "TRANSFER";
+        };
+        RoleRequest: {
+            name: string;
+            active?: boolean;
+        };
+        RoleReferenceRequest: {
+            /** Format: int64 */
+            id: number;
+        };
+        UserRequest: {
+            /** Format: email */
+            email: string;
+            password: string;
+            user: string;
+            fullName: string;
+            role: components["schemas"]["RoleReferenceRequest"];
+        };
+        ApiResponseLayoutResponse: {
+            success?: boolean;
+            message?: string;
+            data?: components["schemas"]["LayoutResponse"];
+            /** Format: date-time */
+            timestamp?: string;
         };
         ApiError: {
             success?: boolean;
@@ -77,6 +925,7 @@ export interface components {
             };
             /** Format: date-time */
             timestamp?: string;
+            stackTrace?: unknown;
         };
         LoginRequest: {
             user?: string;
@@ -86,17 +935,137 @@ export interface components {
             token?: string;
             user?: components["schemas"]["UserResponse"];
         };
-        UserResponse: {
-            id?: string;
+        FilterUserRequest: {
+            /** Format: int64 */
+            id?: number;
             email?: string;
             user?: string;
+            fullName?: string;
+            /** Format: int64 */
+            roleId?: number;
+            active?: boolean;
+        };
+        FilterTableRequest: {
+            /** Format: int64 */
+            id?: number;
+            tableName?: string;
+            /** Format: int32 */
+            capacity?: number;
+            /** Format: int64 */
+            floorId?: number;
+            /** @enum {string} */
+            shape?: "RECTANGULAR" | "CIRCULAR";
+            /** @enum {string} */
+            status?: "FREE" | "OCCUPIED" | "OUT_OF_SERVICE";
+        };
+        FilterRoleRequest: {
+            /** Format: int64 */
+            id?: number;
             name?: string;
-            surName?: string;
+            active?: boolean;
+        };
+        FilterElementPlanRequest: {
+            /** Format: int64 */
+            id?: number;
+            type?: string;
+            label?: string;
+            /** Format: int64 */
+            floorId?: number;
+        };
+        FilterPaymentRequest: {
+            /** Format: int64 */
+            id?: number;
+            /** Format: int64 */
+            orderId?: number;
+            /** @enum {string} */
+            method?: "CASH" | "CARD" | "TRANSFER";
+            /** Format: date-time */
+            fromDate?: string;
+            /** Format: date-time */
+            toDate?: string;
+        };
+        FilterOrderRequest: {
+            /** Format: int64 */
+            id?: number;
+            orderNumber?: string;
+            /** @enum {string} */
+            status?: "OPEN" | "DRAFT" | "CONFIRMED" | "PREPARING" | "READY" | "SERVED" | "PAID" | "CANCELLED";
+            /** Format: int64 */
+            tableId?: number;
+            /** Format: int64 */
+            waiterId?: number;
+            /** Format: date-time */
+            fromDate?: string;
+            /** Format: date-time */
+            toDate?: string;
+        };
+        FilterOrderItemRequest: {
+            /** Format: int64 */
+            id?: number;
+            /** Format: int64 */
+            orderId?: number;
+            /** Format: int64 */
+            itemId?: number;
+            /** Format: int64 */
+            sizeId?: number;
+            /** Format: int32 */
+            quantity?: number;
+            /** Format: date-time */
+            fromDate?: string;
+            /** Format: date-time */
+            toDate?: string;
         };
         ApiResponseUserResponse: {
             success?: boolean;
             message?: string;
             data?: components["schemas"]["UserResponse"];
+            /** Format: date-time */
+            timestamp?: string;
+        };
+        FilterItemRequest: {
+            /** Format: int64 */
+            id?: number;
+            sku?: string;
+            barcode?: string;
+            /** Format: int64 */
+            categoryId?: number;
+            available?: boolean;
+        };
+        FilterItemSizeRequest: {
+            /** Format: int64 */
+            id?: number;
+            sizeKey?: string;
+        };
+        FilterItemAttributeRequest: {
+            /** Format: int64 */
+            id?: number;
+            attributeKey?: string;
+        };
+        FilterFloorRequest: {
+            /** Format: int64 */
+            id?: number;
+            name?: string;
+        };
+        FilterElementTypeRequest: {
+            /** Format: int64 */
+            id?: number;
+            type?: string;
+            round?: boolean;
+        };
+        FilterCategoryRequest: {
+            /** Format: int64 */
+            id?: number;
+            categoryKey?: string;
+        };
+        FilterAllergyRequest: {
+            /** Format: int64 */
+            id?: number;
+            allergyKey?: string;
+        };
+        ApiResponseString: {
+            success?: boolean;
+            message?: string;
+            data?: string;
             /** Format: date-time */
             timestamp?: string;
         };
@@ -109,6 +1078,654 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    updateOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrderRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OrderResponse"];
+                };
+            };
+        };
+    };
+    saveLayout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LayoutRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseLayoutResponse"];
+                };
+            };
+        };
+    };
+    getUsers: {
+        parameters: {
+            query: {
+                filter: components["schemas"]["FilterUserRequest"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["UserResponse"][];
+                };
+            };
+        };
+    };
+    createUser: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UserRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["UserResponse"];
+                };
+            };
+        };
+    };
+    getTables: {
+        parameters: {
+            query: {
+                filter: components["schemas"]["FilterTableRequest"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TableResponse"][];
+                };
+            };
+        };
+    };
+    createTable: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TableRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TableResponse"];
+                };
+            };
+        };
+    };
+    getRoles: {
+        parameters: {
+            query: {
+                filter: components["schemas"]["FilterRoleRequest"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RoleResponse"][];
+                };
+            };
+        };
+    };
+    createRole: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RoleRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RoleResponse"];
+                };
+            };
+        };
+    };
+    getElements: {
+        parameters: {
+            query: {
+                filter: components["schemas"]["FilterElementPlanRequest"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ElementPlanResponse"][];
+                };
+            };
+        };
+    };
+    createElement: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ElementPlanRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ElementPlanResponse"];
+                };
+            };
+        };
+    };
+    getPayments: {
+        parameters: {
+            query: {
+                filter: components["schemas"]["FilterPaymentRequest"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PaymentResponse"][];
+                };
+            };
+        };
+    };
+    createPayment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaymentRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PaymentResponse"];
+                };
+            };
+        };
+    };
+    getOrders: {
+        parameters: {
+            query: {
+                filter: components["schemas"]["FilterOrderRequest"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OrderResponse"][];
+                };
+            };
+        };
+    };
+    createOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrderRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OrderResponse"];
+                };
+            };
+        };
+    };
+    getOrderItems: {
+        parameters: {
+            query: {
+                filter: components["schemas"]["FilterOrderItemRequest"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OrderItemResponse"][];
+                };
+            };
+        };
+    };
+    createOrderItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrderItemRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OrderItemResponse"];
+                };
+            };
+        };
+    };
+    getItems: {
+        parameters: {
+            query: {
+                filter: components["schemas"]["FilterItemRequest"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ItemResponse"][];
+                };
+            };
+        };
+    };
+    createItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ItemRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ItemResponse"];
+                };
+            };
+        };
+    };
+    getItemSizes: {
+        parameters: {
+            query: {
+                filter: components["schemas"]["FilterItemSizeRequest"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ItemSizeResponse"][];
+                };
+            };
+        };
+    };
+    createItemSize: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ItemSizeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ItemSizeResponse"];
+                };
+            };
+        };
+    };
+    getItemAttributes: {
+        parameters: {
+            query: {
+                filter: components["schemas"]["FilterItemAttributeRequest"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ItemAttributeResponse"][];
+                };
+            };
+        };
+    };
+    createItemAttribute: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ItemAttributeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ItemAttributeResponse"];
+                };
+            };
+        };
+    };
+    getFloors: {
+        parameters: {
+            query: {
+                filter: components["schemas"]["FilterFloorRequest"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FloorResponse"][];
+                };
+            };
+        };
+    };
+    createFloor: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FloorRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FloorResponse"];
+                };
+            };
+        };
+    };
+    getElementTypes: {
+        parameters: {
+            query: {
+                filter: components["schemas"]["FilterElementTypeRequest"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ElementTypeResponse"][];
+                };
+            };
+        };
+    };
+    createElementType: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ElementTypeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ElementTypeResponse"];
+                };
+            };
+        };
+    };
+    getCategories: {
+        parameters: {
+            query: {
+                filter: components["schemas"]["FilterCategoryRequest"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CategoryResponse"][];
+                };
+            };
+        };
+    };
+    createCategory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CategoryRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CategoryResponse"];
+                };
+            };
+        };
+    };
     register: {
         parameters: {
             query?: never;
@@ -175,6 +1792,206 @@ export interface operations {
             };
         };
     };
+    getAllergies: {
+        parameters: {
+            query: {
+                filter: components["schemas"]["FilterAllergyRequest"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AllergyResponse"][];
+                };
+            };
+        };
+    };
+    createAllergy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AllergyRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AllergyResponse"];
+                };
+            };
+        };
+    };
+    getUsersCount: {
+        parameters: {
+            query: {
+                filter: components["schemas"]["FilterUserRequest"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": number;
+                };
+            };
+        };
+    };
+    getTablesCount: {
+        parameters: {
+            query: {
+                filter: components["schemas"]["FilterTableRequest"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": number;
+                };
+            };
+        };
+    };
+    getRolesCount: {
+        parameters: {
+            query: {
+                filter: components["schemas"]["FilterRoleRequest"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": number;
+                };
+            };
+        };
+    };
+    countElements: {
+        parameters: {
+            query: {
+                filter: components["schemas"]["FilterElementPlanRequest"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": number;
+                };
+            };
+        };
+    };
+    getPaymentsCount: {
+        parameters: {
+            query: {
+                filter: components["schemas"]["FilterPaymentRequest"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": number;
+                };
+            };
+        };
+    };
+    getOrdersCount: {
+        parameters: {
+            query: {
+                filter: components["schemas"]["FilterOrderRequest"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": number;
+                };
+            };
+        };
+    };
+    getOrderItemsCount: {
+        parameters: {
+            query: {
+                filter: components["schemas"]["FilterOrderItemRequest"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": number;
+                };
+            };
+        };
+    };
     me: {
         parameters: {
             query?: never;
@@ -191,6 +2008,182 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseUserResponse"];
+                };
+            };
+        };
+    };
+    getItemsCount: {
+        parameters: {
+            query: {
+                filter: components["schemas"]["FilterItemRequest"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": number;
+                };
+            };
+        };
+    };
+    getItemSizesCount: {
+        parameters: {
+            query: {
+                filter: components["schemas"]["FilterItemSizeRequest"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": number;
+                };
+            };
+        };
+    };
+    getItemAttributesCount: {
+        parameters: {
+            query: {
+                filter: components["schemas"]["FilterItemAttributeRequest"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": number;
+                };
+            };
+        };
+    };
+    countFloors: {
+        parameters: {
+            query: {
+                filter: components["schemas"]["FilterFloorRequest"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": number;
+                };
+            };
+        };
+    };
+    countElementTypes: {
+        parameters: {
+            query: {
+                filter: components["schemas"]["FilterElementTypeRequest"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": number;
+                };
+            };
+        };
+    };
+    getCategoriesCount: {
+        parameters: {
+            query: {
+                filter: components["schemas"]["FilterCategoryRequest"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": number;
+                };
+            };
+        };
+    };
+    getAllergiesCount: {
+        parameters: {
+            query: {
+                filter: components["schemas"]["FilterAllergyRequest"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": number;
+                };
+            };
+        };
+    };
+    deleteOrderItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseString"];
                 };
             };
         };

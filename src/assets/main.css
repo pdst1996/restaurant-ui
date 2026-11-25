@@ -1,6 +1,5 @@
 @import './base.css';
-
-
+@import url('https://fonts.googleapis.com/css2?family=Nunito:wght@800;900&display=swap');
 
 ::-webkit-scrollbar {
   width: 7px;
@@ -43,4 +42,174 @@ a,
   a:hover {
     background-color: hsla(160, 100%, 37%, 0.2);
   }
+}
+
+.action-cards,
+.statistics-row {
+  row-gap: 16px;
+}
+
+.action-cards > .el-col {
+  display: flex;
+}
+
+.action-card {
+  --card-accent: var(--app-login-accent);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  width: 100%;
+  padding: 28px;
+  border: 1px solid var(--app-border);
+  border-radius: 22px;
+  background: var(--app-surface-strong);
+  box-shadow: 0 8px 24px rgb(84 45 29 / 5%);
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.action-card::after {
+  position: absolute;
+  top: -65px;
+  right: -55px;
+  width: 200px;
+  height: 200px;
+  border: 28px solid color-mix(in srgb, var(--card-accent) 6%, transparent);
+  border-radius: 50%;
+  content: '';
+  pointer-events: none;
+}
+
+.action-card > * {
+  position: relative;
+  z-index: 1;
+}
+
+.action-card--create {
+  --card-accent: #fff8ef;
+  border-color: transparent;
+  color: #fff8ef;
+  background: var(--app-login-gradient);
+  box-shadow: 0 12px 28px rgb(140 67 35 / 20%);
+}
+
+.action-card--active {
+  --card-accent: var(--el-color-success);
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--card-accent) 9%, var(--app-surface-strong)),
+    var(--app-surface-strong)
+  );
+}
+
+.action-card--mine {
+  --card-accent: var(--el-color-warning);
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--card-accent) 9%, var(--app-surface-strong)),
+    var(--app-surface-strong)
+  );
+}
+
+.action-card__top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 26px;
+}
+
+.action-card__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.action-card__icon {
+  flex-shrink: 0;
+  width: 54px;
+  height: 54px;
+  border-radius: 16px;
+  color: var(--card-accent);
+  background: color-mix(in srgb, var(--card-accent) 12%, transparent);
+}
+
+.action-card__badge {
+  padding: 5px 10px;
+  border: 1px solid color-mix(in srgb, var(--card-accent) 25%, transparent);
+  border-radius: 999px;
+  color: var(--app-text);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.action-card--create .action-card__badge {
+  color: inherit;
+}
+
+.action-card h2 {
+  margin-bottom: 8px;
+  font-size: 23px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+
+.action-card h3 {
+  margin-bottom: 8px;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+
+.action-card p {
+  margin-bottom: 26px;
+  color: var(--app-text-muted);
+  font-size: 14px;
+  line-height: 1.65;
+}
+
+.action-card--create p {
+  color: rgb(255 248 239 / 88%);
+}
+
+.action-card__button {
+  justify-content: space-between;
+  width: 100%;
+  min-height: 46px;
+  margin-top: auto;
+  padding: 0 16px;
+  border-color: var(--app-border);
+  border-radius: 12px;
+  color: var(--app-text);
+  background: var(--app-surface-strong);
+  font-weight: 650;
+}
+
+.action-card__button :deep(> span) {
+  display: flex;
+  width: 100%;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.action-card__button:hover,
+.action-card__button:focus-visible {
+  border-color: var(--card-accent);
+  color: var(--app-text);
+  background: var(--app-surface-muted);
+}
+
+.action-card--create .action-card__button {
+  border-color: #fff8ef;
+  color: #84402a;
+  background: #fff8ef;
+}
+
+.action-card--create .action-card__button:hover,
+.action-card--create .action-card__button:focus-visible {
+  background: #f9e5d4;
 }

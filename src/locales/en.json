@@ -28,7 +28,23 @@
     "password": "Password",
     "login": "Sign in",
     "cancel": "Cancel",
-    "close": "Close"
+    "close": "Close",
+    "other": "Other",
+    "noResults": "No results",
+    "retry": "Retry",
+    "confirm": "Confirm",
+    "done": "Done",
+    "back": "Back",
+    "yes": "Yes",
+    "no": "No"
+  },
+  "errors": {
+    "apiError": "Api call error"
+  },
+  "search": {
+    "placeholder": "Search products, categories...",
+    "open": "Open search",
+    "close": "Close search"
   },
   "theme": {
     "switchLabel": "Toggle theme",
@@ -37,17 +53,43 @@
   },
   "orders": {
     "create": {
-      "title": "Create new order",
-      "addProductTitle": "Add product to order",
+      "titleCreate": "Create new order",
+      "titleModify": "Edit order: {orderNumber}",
+      "addProductTitle": "Add products to order",
       "addProduct": "Add product",
       "addTable": "Add table",
       "submit": "Create order",
+      "submitNewChanges": "Save changes",
+      "draft": "Save draft",
+      "cancel": "Leave without saving",
       "tablePlaceholder": "Select a table",
       "customerNamePlaceholder": "Enter the customer's name",
       "productPlaceholder": "Enter the product ID or name",
       "otherAllergiesPlaceholder": "Describe the allergies",
+      "searchMenuPlaceholder": "Search menu items...",
+      "removeProduct": "Remove product",
+      "summaryTitle": "Order summary",
+      "confirmSubmit": "Confirm order",
+      "confirmRemove": "Are you sure you want to remove this product?",
+      "drafts": {
+        "title": "You have draft orders",
+        "description": "Resume one of your draft orders or create a new one without changing the existing drafts.",
+        "orderNumber": "Order number",
+        "actions": "Actions",
+        "resume": "Resume",
+        "cancel": "Cancel order",
+        "createNew": "Create new order"
+      },
+      "details": {
+        "title": "Choose the ingredients to add {product} to your order",
+        "options": "Available options",
+        "size": "Size",
+        "selectSize": "Select a size",
+        "notes": "Notes"
+      },
       "fields": {
         "table": "Table",
+        "waiterId": "Waiter",
         "customerName": "Customer name",
         "allergies": "Allergies",
         "otherAllergies": "Other allergies",
@@ -66,29 +108,51 @@
         "other": "Other"
       },
       "messages": {
+        "waiterRequired": "The waiter could not be identified. Sign in to create an order.",
         "productAdded": "Product '{productName}' added to the order.",
-        "productAlreadyAdded": "This product is already in the order."
-      },
-      "productNames": {
-        "0001": "Green Chilaquiles", "0002": "Red Chilaquiles", "0003": "Mixed Chilaquiles",
-        "0004": "Chilaquiles with Chicken", "0005": "Chilaquiles with Skirt Steak", "0006": "Ranch-Style Eggs",
-        "0007": "Ham and Eggs", "0008": "Mexican-Style Eggs", "0009": "Chorizo and Eggs",
-        "0010": "Molletes", "0011": "Al Pastor Tacos", "0012": "Skirt Steak Tacos",
-        "0013": "Birria Tacos", "0014": "Chicken Tacos", "0015": "Shrimp Tacos",
-        "0016": "Classic Burger", "0017": "BBQ Burger", "0018": "Mexican Burger",
-        "0019": "Chicken Burger", "0020": "Cheese Quesadilla", "0021": "Skirt Steak Quesadilla",
-        "0022": "Chicken Quesadilla", "0023": "Green Enchiladas", "0024": "Red Enchiladas",
-        "0025": "Swiss Enchiladas", "0026": "Beef Burrito", "0027": "Chicken Burrito",
-        "0028": "Vegetarian Burrito", "0029": "Drowned Sandwich", "0030": "Pork Leg Sandwich",
-        "0031": "Grilled Meat Platter", "0032": "Grilled Skirt Steak", "0033": "Chicken Fajitas",
-        "0034": "Grilled Salmon", "0035": "Guacamole", "0036": "Nachos",
-        "0037": "French Fries", "0038": "Onion Rings", "0039": "House Salad",
-        "0040": "Caesar Salad", "0041": "American Coffee", "0042": "Caffè Latte",
-        "0043": "Cappuccino", "0044": "Mexican Hot Chocolate", "0045": "Limeade",
-        "0046": "Horchata", "0047": "Hibiscus Water", "0048": "Orange Juice",
-        "0049": "Green Juice", "0050": "Soft Drink", "0051": "Brownie",
-        "0052": "Chocolate Cake", "0053": "Neapolitan Flan", "0054": "Cheesecake", "0055": "Churros"
+        "productAlreadyAdded": "This product is already in the order.",
+        "orderCancelled": "Order cancelled",
+        "draftSaved": "Draft saved successfully",
+        "orderCreated": "Order created successfully",
+        "orderUpdated": "Order updated successfully",
+        "onlyPendingItemsRemovable": "You can only remove pending items.",
+        "itemAdded": "Product added",
+        "itemRemoved": "Product removed",
+        "refreshFailed": "The change was saved, but the order could not be refreshed. Retry loading before continuing."
       }
     }
+  },
+
+  "floorPlan": {
+    "newFloor": "New Floor",
+    "fit": "Fit to Screen",
+    "save": "Save",
+    "discard": "Discard Changes",
+    "status": {
+      "FREE": "Available",
+      "OCCUPIED": "Occupied",
+      "OUT_OF_SERVICE": "Out of Service"
+    },
+    "allPlaced": "All Placed",
+    "unplaced": "Unplaced",
+    "place": "Place",
+    "newTable": "New Table",
+    "elements": "Elements",
+    "people": "People",
+    "noFloors": "No floors available",
+    "table": "Table",
+    "rect": "Rectangle",
+    "round": "Round",
+    "tableName": "Table Name",
+    "capacity": "Capacity",
+    "shape": "Shape",
+    "floor": "Floor",
+    "text": "Text",
+    "height": "Height",
+    "width": "Width",
+    "rotation": "Rotation",
+    "removeFromPlan": "Remove from Floor Plan",
+    "delete": "Delete"
   }
+
 }
