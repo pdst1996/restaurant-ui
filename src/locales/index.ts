@@ -6,7 +6,9 @@ const LOCALE_KEY = 'app_locale'
 
 const savedLocale = localStorage.getItem(LOCALE_KEY)
 const browserLocale = navigator.language.split('-')[0]
-const defaultLocale = savedLocale || (browserLocale === 'en' ? 'en' : 'es')
+const defaultLocale = savedLocale === 'es' || savedLocale === 'en'
+  ? savedLocale
+  : (browserLocale === 'en' ? 'en' : 'es')
 
 const i18n = createI18n({
   legacy: false, // habilita la Composition API (useI18n)

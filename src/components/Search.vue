@@ -4,6 +4,8 @@ import { useI18n } from 'vue-i18n';
 import { Close, Search } from '@element-plus/icons-vue';
 import type { InputInstance } from 'element-plus';
 
+defineOptions({ name: 'RestaurantSearch' })
+
 const { t } = useI18n();
 
 const props = withDefaults(defineProps<{

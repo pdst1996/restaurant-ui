@@ -6,5 +6,5 @@ export function useAuth() {
   const auth = useAuthStore(pinia)
   const { isAuthenticated, user } = storeToRefs(auth)
 
-  return { isAuthenticated, user, login: auth.login, logout: auth.logout }
+  return { isAuthenticated, user, can: auth.can, login: auth.login, logout: auth.logout }
 }

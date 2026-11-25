@@ -11,7 +11,7 @@ import OrderView from '../OrderView.vue'
 vi.mock('@/common/APICallsProvider', () => ({
   default: { getOrders: vi.fn<typeof APICallsProvider.getOrders>() },
 }))
-const auth = vi.hoisted(() => ({ user: undefined as unknown }))
+const auth = vi.hoisted(() => ({ user: undefined as unknown, can: () => true }))
 vi.mock('@/composables/useAuth', () => ({ useAuth: () => auth }))
 
 const orders: OrderResponse[] = Array.from({ length: 30 }, (_, index) => ({

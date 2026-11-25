@@ -4,18 +4,17 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "npm run gen:api && vite",
+    "dev": "vite",
     "build": "run-p type-check \"build-only {@}\" --",
     "preview": "vite preview",
     "test:unit": "vitest",
     "build-only": "vite build",
     "type-check": "vue-tsc --build",
     "lint": "run-s \"lint:*\"",
-    "lint:oxlint": "oxlint . --fix",
-    "lint:eslint": "eslint . --fix --cache",
+    "lint:oxlint": "oxlint .",
+    "lint:eslint": "eslint .",
     "format": "prettier --write --experimental-cli src/",
-    "gen:api": "openapi-typescript http://localhost:8088/api/v3/api-docs -o src/api/api.ts",
-    "prebuild": "npm run gen:api"
+    "gen:api": "openapi-typescript http://localhost:8088/api/v3/api-docs -o src/api/api.ts"
   },
   "dependencies": {
     "@element-plus/icons-vue": "^2.3.2",

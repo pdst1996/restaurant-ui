@@ -17,7 +17,8 @@ import type { FilterOrderRequest, OrderResponse } from '../../api/types.ts'
 import APICallsProvider from '@/common/APICallsProvider.ts'
 import { useAuth } from '@/composables/useAuth.ts'
 
-const { user } = useAuth()
+const { user, can } = useAuth()
+const canCreate = computed(() => can('orders:create') && can('orders:edit'))
 
 // Table variables
 const activeOrders = ref<OrderResponse[]>([]);
@@ -73,11 +74,18 @@ function getHourFromTimestamp(date: string | undefined): string {
 }
 
 function openNewOrder(): void {
+  if (!canCreate.value) return
   orderToModify.value = undefined
   createOrderModal.value = true
 }
 
+function canEdit(order: OrderResponse): boolean {
+  return can('orders:edit') && order.status !== 'PAID' && order.status !== 'CANCELLED' &&
+    (can('orders:assign') || order.user?.id === user.value?.id)
+}
+
 function editOrder(order: OrderResponse): void {
+  if (!canEdit(order)) return
   orderToModify.value = order
   ordersDialogVisible.value = false
   createOrderModal.value = true
@@ -132,7 +140,7 @@ watch(createOrderModal, (open) => {
 
     <section aria-label="Acciones de órdenes">
       <el-row :gutter="20" class="action-cards">
-        <el-col :xs="24" :md="8">
+        <el-col v-if="canCreate" :xs="24" :md="8">
           <article class="action-card action-card--create">
             <div class="action-card__top">
               <el-icon class="action-card__icon" :size="28">
@@ -282,7 +290,7 @@ watch(createOrderModal, (open) => {
     </footer>
   </div>
 
-  <CreateOrderView v-model="createOrderModal" @loading="isStartingOrder = $event" @created="refreshTables"
+  <CreateOrderView v-if="can('orders:edit')" v-model="createOrderModal" @loading="isStartingOrder = $event" @created="refreshTables"
     :order-to-modify="orderToModify" />
 
   <el-dialog v-model="ordersDialogVisible" :title="ordersDialogTitle" width="min(1100px, 94vw)" top="6vh"
@@ -328,7 +336,7 @@ watch(createOrderModal, (open) => {
       <el-table-column v-if="ordersView === 'active'" prop="server" label="Mesero/a" min-width="110" />
       <el-table-column fixed="right" label="Acciones" min-width="120">
         <template #default="scope">
-          <el-button type="primary" round size="small" @click="editOrder(scope.row)">
+          <el-button v-if="canEdit(scope.row)" type="primary" round size="small" @click="editOrder(scope.row)">
             Modificar
           </el-button>
         </template>

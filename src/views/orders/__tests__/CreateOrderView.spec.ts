@@ -23,12 +23,13 @@ vi.mock('@/common/APICallsProvider', () => ({
     getOrders: vi.fn<typeof APICallsProvider.getOrders>(),
     saveOrder: vi.fn<typeof APICallsProvider.saveOrder>(),
     updateOrder: vi.fn<typeof APICallsProvider.updateOrder>(),
+    cancelOrder: vi.fn<typeof APICallsProvider.cancelOrder>(),
     getTables: vi.fn<typeof APICallsProvider.getTables>(),
     getAllergies: vi.fn<typeof APICallsProvider.getAllergies>(),
   },
 }))
 
-const auth = vi.hoisted(() => ({ user: undefined as unknown }))
+const auth = vi.hoisted(() => ({ user: undefined as unknown, can: () => true }))
 vi.mock('@/composables/useAuth', () => ({ useAuth: () => auth }))
 
 let wrapper: VueWrapper
@@ -486,13 +487,13 @@ describe('Guardado y sincronización de la orden', () => {
     expect(view().props('modelValue')).toBe(true)
     expect(APICallsProvider.updateOrder).toHaveBeenCalledWith(
       expect.objectContaining({
-        status: 'READY',
+        status: 'OPEN',
         table: undefined,
         otherAllergies: 'Kiwi',
       }),
     )
 
-    const savedOrder = { ...draft, status: 'READY' as const, total: 125 }
+    const savedOrder = { ...draft, status: 'OPEN' as const, total: 125 }
     pending.resolve(savedOrder)
     await flushPromises()
     expect(view().emitted('submitted')).toEqual([[savedOrder]])
@@ -536,10 +537,11 @@ describe('Guardado y sincronización de la orden', () => {
 
   it('no oculta un borrador si el backend rechaza su cancelación', async () => {
     vi.mocked(APICallsProvider.getOrders).mockResolvedValue([draft])
-    vi.mocked(APICallsProvider.updateOrder).mockResolvedValueOnce(null)
+    vi.mocked(APICallsProvider.cancelOrder).mockResolvedValueOnce(null)
     await openFlow()
     await clickDraftButton('Cancelar orden')
     const dialog = view().findAllComponents(ElDialog).slice(-1)[0]!
+    await dialog.get('textarea').setValue('Cliente cambió de opinión')
     await dialog.get('.dialog-footer .el-button--danger').trigger('click')
     await flushPromises()
     expect(draftDialog().text()).toContain('BORRADOR-42')
@@ -548,14 +550,14 @@ describe('Guardado y sincronización de la orden', () => {
 
   it('vuelve a consultar los borradores después de cancelar, sin filtrar el arreglo local', async () => {
     vi.mocked(APICallsProvider.getOrders).mockResolvedValueOnce([draft]).mockResolvedValueOnce([])
+    vi.mocked(APICallsProvider.cancelOrder).mockResolvedValueOnce({ ...draft, status: 'CANCELLED' })
     await openFlow()
     await clickDraftButton('Cancelar orden')
     const dialog = view().findAllComponents(ElDialog).slice(-1)[0]!
+    await dialog.get('textarea').setValue('Cliente cambió de opinión')
     await dialog.get('.dialog-footer .el-button--danger').trigger('click')
     await flushPromises()
-    expect(APICallsProvider.updateOrder).toHaveBeenCalledWith(
-      expect.objectContaining({ id: 42, status: 'CANCELLED' }),
-    )
+    expect(APICallsProvider.cancelOrder).toHaveBeenCalledWith(42, 'Cliente cambió de opinión')
     expect(APICallsProvider.getOrders).toHaveBeenLastCalledWith({ waiterId: 7, status: 'DRAFT' })
     expect(draftDialog().text()).not.toContain('BORRADOR-42')
   })

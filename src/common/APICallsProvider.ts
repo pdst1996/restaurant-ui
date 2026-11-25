@@ -137,6 +137,16 @@ export default class APICallsProvider {
     }
   }
 
+  public static async cancelOrder(id: number, reason: string): Promise<OrderResponse | null> {
+    try {
+      return (await http.post<OrderResponse>('/order/orders/' + id + '/cancel', { reason })).data
+    } catch (error) {
+      const response = isAxiosError<ApiError>(error) ? error.response?.data : undefined
+      Utils.showMessage('error', i18n.global.t('errors.apiError'), response)
+      return null
+    }
+  }
+
   /**
    * OrderItem APIS
   **/
@@ -189,7 +199,7 @@ export default class APICallsProvider {
 
   public static async getTables(params: FilterTableRequest): Promise<Array<TableResponse> | null> {
     try {
-      const response = await http.get<Array<OrderResponse>>('/table/tables', {
+      const response = await http.get<Array<TableResponse>>('/table/tables', {
         params: params
       });
       return response.data

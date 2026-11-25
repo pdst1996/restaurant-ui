@@ -13,7 +13,7 @@ import { useAuth } from '@/composables/useAuth'
 import CreateOrderItemView from './CreateOrderItemView.vue'
 import ManageFloorplanView from '../floor/ManageFloorplanView.vue'
 
-const { user } = useAuth()
+const { user, can } = useAuth()
 const { t } = useI18n()
 
 const props = defineProps<{ orderToModify?: OrderResponse }>()
@@ -44,6 +44,7 @@ const isOrderSummaryDialogOpen = ref(false)
 const isCancelOrderDialogVisible = ref(false)
 const isFloorplanVisible = ref(false)
 const orderToCancel = ref<OrderResponse | null>(null)
+const cancelReason = ref('')
 const orderItemsView = ref<InstanceType<typeof CreateOrderItemView> | null>(null)
 
 // Descarta respuestas de un flujo anterior si se cierra y vuelve a abrir.
@@ -133,6 +134,7 @@ const allergyNames = computed(() => [
 const isConfirmOrderDisabled = computed(
   () =>
     isOrderBusy.value ||
+    (isDraftOrder.value && !can('orders:update_status')) ||
     !currentOrder.value?.status ||
     !currentOrder.value.items?.some((item) => (item.quantity ?? 0) > 0) ||
     !currentOrder.value.customer?.trim() ||
@@ -257,20 +259,21 @@ async function resumeDraft(draft: OrderResponse): Promise<void> {
 }
 
 function cancelOrder(order: OrderResponse): void {
-  if (isOrderBusy.value) return
+  if (isOrderBusy.value || !can('orders:cancel')) return
   orderToCancel.value = order
+  cancelReason.value = ''
   isCancelOrderDialogVisible.value = true
 }
 
 async function confirmCancelOrder(): Promise<void> {
   const waiterId = checkedWaiterId.value
   const order = orderToCancel.value
-  if (isOrderBusy.value || !waiterId || !order || !isActiveFlow(flowVersion, waiterId)) return
+  if (isOrderBusy.value || !waiterId || !order?.id || !cancelReason.value.trim() || !isActiveFlow(flowVersion, waiterId)) return
 
   const version = flowVersion
   isProcessingOrder.value = true
   try {
-    const cancelledOrder = await APICallsProvider.updateOrder({ ...order, status: 'CANCELLED' })
+    const cancelledOrder = await APICallsProvider.cancelOrder(order.id, cancelReason.value.trim())
     if (!cancelledOrder) throw new Error('Could not cancel draft order')
     const orders = await APICallsProvider.getOrders({ status: 'DRAFT', waiterId })
     if (!isActiveFlow(version, waiterId)) return
@@ -341,7 +344,7 @@ async function saveCurrentOrder(submit: boolean): Promise<void> {
       customer: order.customer?.trim() ?? '',
       table: order.togo ? undefined : order.table,
       otherAllergies: hasOtherAllergy.value ? (order.otherAllergies ?? '') : '',
-      status: submit && isDraftOrder.value ? 'READY' : order.status,
+      status: submit && isDraftOrder.value ? 'OPEN' : order.status,
     })
     if (!isActiveFlow(version, waiterId)) return
     if (!savedOrder) throw new Error('Could not save order')
@@ -415,7 +418,7 @@ function setTable(table: TableResponse) {
           <el-button type="primary" :disabled="isProcessingOrder" @click="resumeDraft(row)">
             {{ t('orders.create.drafts.resume') }}
           </el-button>
-          <el-button type="danger" :disabled="isProcessingOrder" @click="cancelOrder(row)">
+          <el-button v-if="can('orders:cancel')" type="danger" :disabled="isProcessingOrder" @click="cancelOrder(row)">
             {{ t('orders.create.drafts.cancel') }}
           </el-button>
         </template>
@@ -661,9 +664,11 @@ function setTable(table: TableResponse) {
   </el-dialog>
 
   <!-- CONFIRM DIALOGS -->
-  <ConfirmDialog v-model="isCancelOrderDialogVisible" title="Confirmar cancelación"
-    message="¿Está seguro de cancelar la orden?" confirm-text="Aceptar" cancel-text="Cancelar" confirm-type="danger"
-    :loading="isProcessingOrder" @confirm="confirmCancelOrder" />
+  <ConfirmDialog v-model="isCancelOrderDialogVisible" :title="t('ops.cancelOrder')"
+    :message="t('ops.confirmCancel')" :confirm-text="t('ops.confirm')" :cancel-text="t('common.cancel')" confirm-type="danger"
+    :confirm-disabled="!cancelReason.trim()" :loading="isProcessingOrder" @confirm="confirmCancelOrder">
+    <el-input v-model="cancelReason" type="textarea" maxlength="500" :placeholder="t('ops.reason')" :aria-label="t('ops.reason')" />
+  </ConfirmDialog>
 </template>
 
 <style scoped>

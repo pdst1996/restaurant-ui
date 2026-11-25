@@ -1,6 +1,8 @@
 <script lang="ts" setup>
 import { appLoading } from '@/common/Utils'
 
+defineOptions({ name: 'RestaurantLoader' })
+
 </script>
 
 <template>

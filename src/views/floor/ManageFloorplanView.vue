@@ -5,6 +5,8 @@ import { isAxiosError } from 'axios'
 import http from '@/api/http'
 import type { components } from '@/api/api'
 import Utils from '@/common/Utils'
+import { useAuthStore } from '@/stores/auth'
+import { pinia } from '@/stores'
 import FloorplanView from '../floor/FloorplanView.vue'
 
 type FloorResponse = components['schemas']['FloorResponse']
@@ -23,7 +25,8 @@ const props = withDefaults(defineProps<
     editMode: true
   }
 )
-const canEdit = ref(true);
+const auth = useAuthStore(pinia)
+const canEdit = computed(() => auth.can('floor:manage'))
 const emit = defineEmits<{ 'table-click': [table: TableResponse] }>()
 const { t } = useI18n()
 const floors = ref<FloorResponse[]>([])
@@ -115,7 +118,7 @@ defineExpose({ refresh: loadAll, onStatusEvent })
 
 <template>
   <el-button v-if="canEdit && props.editMode" :disabled="busy || !loaded" @click="editing = !editing">
-    {{ editing ? 'Salir de edición' : 'Editar plano' }}
+    {{ t(editing ? 'ops.leaveFloorEdit' : 'ops.editFloor') }}
   </el-button>
 
   <el-button v-if="!loaded && !loading" :disabled="busy" @click="loadAll">{{ t('common.retry') }}</el-button>

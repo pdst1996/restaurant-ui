@@ -1,0 +1,92 @@
+<script setup lang="ts">
+import { computed, watch } from 'vue'
+import type { OrderResponse } from '@/api/types'
+import { orderPath, type OrderStatus } from '@/api/operations'
+import { useOperations, usePaged } from '@/composables/useOperations'
+import { useAuthStore } from '@/stores/auth'
+import { pinia } from '@/stores'
+import OperationState from '@/components/OperationState.vue'
+
+const props = defineProps<{
+  mode: 'kitchen' | 'waiter' | 'cash'
+  status: OrderStatus
+  refresh: number
+  saving: boolean
+}>()
+defineEmits<{
+  change: [order: OrderResponse, status: OrderStatus]
+  cancel: [order: OrderResponse]
+  history: [order: OrderResponse]
+  edit: [order: OrderResponse]
+}>()
+const auth = useAuthStore(pinia)
+const { t, locale, money, date } = useOperations()
+const waiterId = computed(() => props.mode === 'waiter' ? auth.user?.id : undefined)
+const { rows, page, size, total, loading, error, load } = usePaged<OrderResponse>(orderPath,
+  () => ({ status: props.status, waiterId: waiterId.value, includeLegacyPending: props.status === 'OPEN' }), 8)
+watch(() => props.refresh, load)
+const canTransition = (permission: string) => auth.can('orders:update_status') && auth.can(permission)
+const name = (names?: Record<string, string>, fallback?: string) =>
+  names?.[locale.value] || names?.es || names?.en || fallback || '—'
+
+function next(order: OrderResponse): OrderStatus | undefined {
+  if (props.mode === 'kitchen' && canTransition('orders:prepare')) {
+    if (order.status === 'OPEN' || order.status === 'CONFIRMED') return 'PREPARING'
+    if (order.status === 'PREPARING') return 'READY'
+  }
+  if (props.mode === 'waiter' && order.user?.id === auth.user?.id &&
+      order.status === 'READY' && canTransition('orders:serve')) return 'SERVED'
+}
+</script>
+
+<template>
+  <section class="board-column">
+    <h2>{{ t('ops.status.' + status) }} <el-tag round effect="plain">{{ total }}</el-tag></h2>
+    <OperationState :loading="loading" :error="error" :empty="!rows.length" @retry="load">
+      <el-card v-for="order in rows" :key="order.id" shadow="never" class="board-card">
+        <h3>{{ order.orderNumber }}</h3>
+        <p>{{ order.togo ? t('ops.takeaway') : order.table?.tableName ?? t('ops.noTable') }} · {{ date(order.createdAt) }}</p>
+        <p v-if="order.customer">{{ order.customer }}</p>
+        <p v-if="mode === 'cash'">{{ money(order.total) }}</p>
+        <ul v-if="mode === 'kitchen' && order.items?.length">
+          <li v-for="line in order.items" :key="line.id">
+            {{ line.quantity }} × {{ name(line.item?.displayName, line.item?.sku) }}
+            <span v-if="line.size"> · {{ name(line.size.displayName, line.size.sizeKey) }}</span>
+            <span v-for="attr in line.attributes" :key="attr.id"> · {{ name(attr.displayName, attr.attributeKey) }}</span>
+            <span v-if="line.notes"> — {{ line.notes }}</span>
+          </li>
+        </ul>
+        <p v-if="mode === 'kitchen' && (order.allergies?.length || order.otherAllergies)" class="allergies">
+          {{ t('ops.allergies') }}:
+          {{ [...(order.allergies?.map(a => name(a.displayName, a.allergyKey)) ?? []), order.otherAllergies].filter(Boolean).join(', ') }}
+        </p>
+        <p v-if="order.notes">{{ order.notes }}</p>
+        <div class="ops-actions">
+          <el-button v-if="next(order)" type="primary" size="small" :disabled="saving" @click="$emit('change', order, next(order)!)">
+            {{ t('ops.transition.' + next(order)) }}
+          </el-button>
+          <RouterLink v-if="mode === 'cash' && order.id" class="el-button el-button--primary el-button--small"
+            :to="{ name: 'checkout', params: { id: order.id } }">{{ t(order.status === 'PAID' ? 'ops.receipt' : 'ops.checkout') }}</RouterLink>
+          <el-button v-if="mode === 'waiter' && auth.can('orders:edit')" size="small" :disabled="saving"
+            @click="$emit('edit', order)">{{ t('ops.edit') }}</el-button>
+          <el-button v-if="mode === 'waiter' && auth.can('orders:cancel')" size="small" type="danger" plain :disabled="saving"
+            @click="$emit('cancel', order)">{{ t('ops.cancelOrder') }}</el-button>
+          <el-button size="small" text @click="$emit('history', order)">{{ t('ops.history') }}</el-button>
+        </div>
+      </el-card>
+    </OperationState>
+    <el-pagination v-if="total > size" v-model:current-page="page" class="ops-pagination" :page-size="size"
+      :total="total" layout="prev, pager, next" :pager-count="5" small />
+  </section>
+</template>
+
+<style scoped>
+.board-column { min-width: 0; padding: .75rem; border-radius: .75rem; background: var(--el-fill-color-light); }
+.board-column h2 { display: flex; align-items: center; justify-content: space-between; font-size: 1rem; gap: .5rem; }
+.board-card { margin-top: .65rem; }
+.board-card h3 { margin: 0; overflow-wrap: anywhere; }
+.board-card p, .board-card ul { margin: .45rem 0; overflow-wrap: anywhere; }
+.board-card ul { padding-inline-start: 1.2rem; }
+.board-card .ops-actions { margin: .75rem 0 0; gap: .35rem; }
+.allergies { color: var(--el-color-danger); font-weight: 600; }
+</style>

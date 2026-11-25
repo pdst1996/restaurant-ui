@@ -4,6 +4,38 @@
  */
 
 export interface paths {
+    "/user/users/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["updateUser"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/role/roles/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["updateRole"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/order/orders/{id}": {
         parameters: {
             query?: never;
@@ -13,6 +45,22 @@ export interface paths {
         };
         get?: never;
         put: operations["updateOrder"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/item/items/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["updateItem"];
         post?: never;
         delete?: never;
         options?: never;
@@ -116,6 +164,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/payment/payments/{id}/refund": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["refund"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/order/orders": {
         parameters: {
             query?: never;
@@ -126,6 +190,54 @@ export interface paths {
         get: operations["getOrders"];
         put?: never;
         post: operations["createOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/order/orders/{id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["changeStatus"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/order/orders/{id}/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["complete"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/order/orders/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["cancel"];
         delete?: never;
         options?: never;
         head?: never;
@@ -324,6 +436,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/role/roles/permissions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["permissions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/role/roles/count": {
         parameters: {
             query?: never;
@@ -364,6 +492,38 @@ export interface paths {
             cookie?: never;
         };
         get: operations["getPaymentsCount"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/order/orders/{id}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["history"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/order/orders/{id}/balance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["balance"];
         put?: never;
         post?: never;
         delete?: never;
@@ -753,6 +913,7 @@ export interface components {
             img?: string;
             attributeIds?: number[];
             sizeIds?: number[];
+            active?: boolean;
         };
         ItemResponse: {
             /** Format: int64 */
@@ -772,6 +933,7 @@ export interface components {
             img?: string;
             availableAttributes?: components["schemas"]["ItemAttributeResponse"][];
             sizes?: components["schemas"]["ItemSizeResponse"][];
+            active?: boolean;
         };
         ItemSizeResponse: {
             /** Format: int64 */
@@ -865,12 +1027,29 @@ export interface components {
             method?: "CASH" | "CARD" | "TRANSFER";
             /** Format: date-time */
             createdAt?: string;
+            /** @enum {string} */
+            status?: "PENDING" | "COMPLETED" | "FAILED" | "REFUNDED";
+            tip?: number;
+            cashReceived?: number;
+            change?: number;
+            externalReference?: string;
+            /** Format: int64 */
+            collectedBy?: number;
+            /** Format: int64 */
+            refundedBy?: number;
+            /** Format: date-time */
+            refundedAt?: string;
+            refundReason?: string;
+            refundReference?: string;
+            /** @enum {string} */
+            reversedFrom?: "PENDING" | "COMPLETED" | "FAILED" | "REFUNDED";
         };
         RoleResponse: {
             /** Format: int64 */
             id?: number;
             name?: string;
             active?: boolean;
+            permissions?: string[];
         };
         UserResponse: {
             /** Format: int64 */
@@ -887,10 +1066,15 @@ export interface components {
             amount: number;
             /** @enum {string} */
             method: "CASH" | "CARD" | "TRANSFER";
+            tip?: number;
+            cashReceived?: number;
+            /** @enum {string} */
+            mockOutcome?: "APPROVE" | "DECLINE" | "PENDING";
         };
         RoleRequest: {
             name: string;
             active?: boolean;
+            permissions?: string[];
         };
         RoleReferenceRequest: {
             /** Format: int64 */
@@ -904,12 +1088,28 @@ export interface components {
             fullName: string;
             role: components["schemas"]["RoleReferenceRequest"];
         };
+        UserUpdateRequest: {
+            /** Format: email */
+            email: string;
+            password?: string;
+            user: string;
+            fullName: string;
+            role: components["schemas"]["RoleReferenceRequest"];
+            active: boolean;
+        };
         ApiResponseLayoutResponse: {
             success?: boolean;
             message?: string;
             data?: components["schemas"]["LayoutResponse"];
             /** Format: date-time */
             timestamp?: string;
+        };
+        OperationReasonRequest: {
+            reason: string;
+        };
+        OrderTransitionRequest: {
+            /** @enum {string} */
+            status: "OPEN" | "DRAFT" | "CONFIRMED" | "PREPARING" | "READY" | "SERVED" | "PAID" | "CANCELLED";
         };
         ApiError: {
             success?: boolean;
@@ -928,8 +1128,8 @@ export interface components {
             stackTrace?: unknown;
         };
         LoginRequest: {
-            user?: string;
-            password?: string;
+            user: string;
+            password: string;
         };
         LoginResponse: {
             token?: string;
@@ -944,6 +1144,11 @@ export interface components {
             /** Format: int64 */
             roleId?: number;
             active?: boolean;
+            search?: string;
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            size?: number;
         };
         FilterTableRequest: {
             /** Format: int64 */
@@ -983,6 +1188,10 @@ export interface components {
             fromDate?: string;
             /** Format: date-time */
             toDate?: string;
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            size?: number;
         };
         FilterOrderRequest: {
             /** Format: int64 */
@@ -998,6 +1207,38 @@ export interface components {
             fromDate?: string;
             /** Format: date-time */
             toDate?: string;
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            size?: number;
+            includeLegacyPending?: boolean;
+        };
+        OrderStatusChange: {
+            /** Format: int64 */
+            id?: number;
+            /** Format: int64 */
+            orderId?: number;
+            /** Format: int64 */
+            actorId?: number;
+            /** @enum {string} */
+            fromStatus?: "OPEN" | "DRAFT" | "CONFIRMED" | "PREPARING" | "READY" | "SERVED" | "PAID" | "CANCELLED";
+            /** @enum {string} */
+            toStatus?: "OPEN" | "DRAFT" | "CONFIRMED" | "PREPARING" | "READY" | "SERVED" | "PAID" | "CANCELLED";
+            reason?: string;
+            /** Format: date-time */
+            createdAt?: string;
+        };
+        OrderBalanceResponse: {
+            /** Format: int64 */
+            orderId?: number;
+            currency?: string;
+            subtotal?: number;
+            tax?: number;
+            total?: number;
+            paid?: number;
+            pending?: number;
+            balance?: number;
+            tip?: number;
         };
         FilterOrderItemRequest: {
             /** Format: int64 */
@@ -1030,6 +1271,11 @@ export interface components {
             /** Format: int64 */
             categoryId?: number;
             available?: boolean;
+            includeInactive?: boolean;
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            size?: number;
         };
         FilterItemSizeRequest: {
             /** Format: int64 */
@@ -1078,6 +1324,58 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    updateUser: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UserUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["UserResponse"];
+                };
+            };
+        };
+    };
+    updateRole: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RoleRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RoleResponse"];
+                };
+            };
+        };
+    };
     updateOrder: {
         parameters: {
             query?: never;
@@ -1100,6 +1398,32 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["OrderResponse"];
+                };
+            };
+        };
+    };
+    updateItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ItemRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ItemResponse"];
                 };
             };
         };
@@ -1337,13 +1661,41 @@ export interface operations {
     createPayment: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
             path?: never;
             cookie?: never;
         };
         requestBody: {
             content: {
                 "application/json": components["schemas"]["PaymentRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PaymentResponse"];
+                };
+            };
+        };
+    };
+    refund: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OperationReasonRequest"];
             };
         };
         responses: {
@@ -1390,6 +1742,80 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["OrderRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OrderResponse"];
+                };
+            };
+        };
+    };
+    changeStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrderTransitionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OrderResponse"];
+                };
+            };
+        };
+    };
+    complete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OrderResponse"];
+                };
+            };
+        };
+    };
+    cancel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OperationReasonRequest"];
             };
         };
         responses: {
@@ -1882,6 +2308,26 @@ export interface operations {
             };
         };
     };
+    permissions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string[];
+                };
+            };
+        };
+    };
     getRolesCount: {
         parameters: {
             query: {
@@ -1944,6 +2390,50 @@ export interface operations {
                 };
                 content: {
                     "*/*": number;
+                };
+            };
+        };
+    };
+    history: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OrderStatusChange"][];
+                };
+            };
+        };
+    };
+    balance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OrderBalanceResponse"];
                 };
             };
         };

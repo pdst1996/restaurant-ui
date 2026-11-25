@@ -16,13 +16,23 @@ import LocaleSelector from './LocaleSelector.vue'
 import Loader from './Loader.vue'
 import { isDarkTheme, setThemeMode } from '@/common/theme'
 
+defineOptions({ name: 'RestaurantMenu' })
 
-const { logout } = useAuth()
+const { logout, can, user } = useAuth()
 const router = useRouter()
 const route = useRoute()
 const { t } = useI18n()
 
 const activeIndex = computed(() => route.path)
+const entries = computed(() => [
+    { path: '/orders', label: 'menu.orders', show: can('orders:view') },
+    { path: '/waiter', label: 'ops.waiter', show: can('orders:view') && can('orders:serve') },
+    { path: '/kitchen', label: 'ops.kitchen', show: can('orders:view') && can('orders:prepare') },
+    { path: '/cash', label: 'ops.cash', show: can('orders:view') && can('payments:view') },
+    { path: '/admin/users', label: 'ops.users', show: can('users:manage') },
+    { path: '/admin/roles', label: 'ops.roles', show: can('roles:manage') && user.value?.role?.name === 'admin' },
+    { path: '/admin/items', label: 'ops.items', show: can('items:manage') && can('items:view') },
+].filter((entry) => entry.show))
 const mobileMenuOpen = ref(false)
 const isDark = computed({
     get: () => isDarkTheme.value,
@@ -51,21 +61,21 @@ function handleLogout() {
         <el-row class="navbar-content" :wrap="false">
             <el-space class="brand" :size="10">
                 <el-avatar class="brand-mark" :size="38">PS</el-avatar>
-                <el-text class="brand-name" size="large">{{ }}</el-text>
+                <el-text class="brand-name" size="large">{{ t('app.name') }}</el-text>
             </el-space>
 
-            <el-menu :default-active="activeIndex" class="desktop-menu" mode="horizontal" :ellipsis="false"
+            <el-menu :default-active="activeIndex" class="desktop-menu" mode="horizontal"
                 @select="handleSelect">
                 <el-menu-item index="/">
                     <el-icon>
                         <HomeFilled />
                     </el-icon>
                 </el-menu-item>
-                <el-menu-item index="/orders">
+                <el-menu-item v-for="entry in entries" :key="entry.path" :index="entry.path">
                     <el-icon>
                         <Document />
                     </el-icon>
-                    {{ t('menu.orders') }}
+                    {{ t(entry.label) }}
                 </el-menu-item>
             </el-menu>
 
@@ -100,11 +110,11 @@ function handleLogout() {
                 </el-icon>
                 {{ t('menu.home') }}
             </el-menu-item>
-            <el-menu-item index="/orders">
+            <el-menu-item v-for="entry in entries" :key="entry.path" :index="entry.path">
                 <el-icon>
                     <Document />
                 </el-icon>
-                {{ t('menu.orders') }}
+                {{ t(entry.label) }}
             </el-menu-item>
         </el-menu>
 

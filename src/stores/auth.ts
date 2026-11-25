@@ -9,8 +9,10 @@ export const useAuthStore = defineStore('auth', () => {
   const token = ref<string | null>(session.get())
   const user = ref<UserResponse | null>(session.getUser())
   let timer: number | undefined
+  let profileRequest: Promise<void> | undefined
 
   const isAuthenticated = computed(() => !!token.value)
+  const can = (permission: string) => user.value?.role?.permissions?.includes(permission) === true
 
   function login(newToken: string, newUser: UserResponse) {
     token.value = newToken
@@ -45,19 +47,23 @@ export const useAuthStore = defineStore('auth', () => {
 
   async function init() {
     if (!checkSession()) return
-
     scheduleExpiry()
-
-    try {
-      const response = await authService.me()
-
-      if (response?.success && response.data) {
-        user.value = response.data
-        session.setUser(response.data)
+    if (profileRequest) return profileRequest
+    const current = token.value
+    profileRequest = (async () => {
+      try {
+        const response = await authService.me()
+        if (token.value === current && response?.success && response.data) {
+          user.value = response.data
+          session.setUser(response.data)
+        }
+      } catch (error) {
+        console.error('[AUTH INIT] Error refreshing user:', error)
+      } finally {
+        profileRequest = undefined
       }
-    } catch (error) {
-      console.error('[AUTH INIT] Error refreshing user:', error)
-    }
+    })()
+    await profileRequest
   }
 
   function syncToken(newToken: string | null) {
@@ -69,5 +75,5 @@ export const useAuthStore = defineStore('auth', () => {
 
   onScopeDispose(() => clearTimeout(timer))
 
-  return { token, user, isAuthenticated, login, logout, checkSession, init, syncToken }
+  return { token, user, isAuthenticated, can, login, logout, checkSession, init, syncToken }
 })

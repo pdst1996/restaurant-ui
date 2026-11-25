@@ -4,15 +4,14 @@ import { AxiosError, type AxiosAdapter } from 'axios'
 import { pinia } from '@/stores'
 import { useAuthStore } from '@/stores/auth'
 import { useAuth } from '@/composables/useAuth'
-import { useAuth as useOrderAuth } from '@/stores/useAuth'
-import type { UserResponse } from '@/api/types'
+import type { ApiResponseUserResponse, UserResponse } from '@/api/types'
 import { session } from '@/api/session'
 import { authService } from '@/api/authService'
 import http from '@/api/http'
 import router from '@/router'
 
 vi.mock('@/api/authService', () => ({
-  authService: { me: vi.fn<() => Promise<UserResponse | null>>() },
+  authService: { me: vi.fn<() => Promise<ApiResponseUserResponse | null>>() },
 }))
 
 vi.mock('@/views/HomeView.vue', () => ({ default: {} }))
@@ -21,7 +20,7 @@ vi.mock('@/views/NotFoundView.vue', () => ({ default: {} }))
 vi.mock('@/views/orders/OrderView.vue', () => ({ default: {} }))
 vi.mock('@/layouts/MainLayout.vue', () => ({ default: {} }))
 
-const loginUser: UserResponse = { id: 1, user: 'test' }
+const loginUser: UserResponse = { id: 1, user: 'test', role: { name: 'mesero', permissions: ['orders:view'] } }
 
 function createToken(expiresInSeconds = 60): string {
   const payload = btoa(JSON.stringify({ exp: Date.now() / 1000 + expiresInSeconds }))
@@ -61,7 +60,7 @@ describe('sesión compartida con Pinia', () => {
   })
 
   it('expone el id del usuario inmediatamente después del login', () => {
-    const auth = useOrderAuth()
+    const auth = useAuth()
     expect(auth.user.value).toBeNull()
 
     useAuth().login(createToken(), loginUser)
@@ -117,7 +116,7 @@ describe('sesión compartida con Pinia', () => {
   it('inicializa el usuario de una sesión vigente', async () => {
     const user: UserResponse = { id: 2, user: 'updated' }
     useAuthStore(pinia).login(createToken(), loginUser)
-    vi.mocked(authService.me).mockResolvedValue(user)
+    vi.mocked(authService.me).mockResolvedValue({ success: true, data: user })
 
     await useAuthStore(pinia).init()
 
@@ -143,6 +142,12 @@ describe('sesión compartida con Pinia', () => {
         headers: expect.objectContaining({ Authorization: `Bearer ${token}` }),
       }),
     )
+  })
+
+  it('redirige al usuario autenticado sin el permiso correspondiente', async () => {
+    useAuthStore(pinia).login(createToken(), loginUser)
+    await router.push('/admin/users')
+    expect(router.currentRoute.value.name).toBe('forbidden')
   })
 
   it.each([

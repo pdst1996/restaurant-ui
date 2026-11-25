@@ -51,7 +51,7 @@ let isUnmounted = false
 const isItemActionDisabled = computed(() => isSaving.value || needsOrderRefresh.value)
 const pendingRemoval = computed(() => {
   const id = pendingRemovalId.value
-  if (!id) return
+  if (!id) return undefined
   const line = currentOrder.value?.items?.find((item) => item.id === id)
   return Utils.canRemoveOrderItem(line) ? line : undefined
 })

@@ -9,6 +9,7 @@ const props = defineProps<{
   cancelText?: string;
   confirmType?: 'primary' | 'danger' | 'success' | 'warning';
   loading?: boolean;
+  confirmDisabled?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -33,9 +34,10 @@ function handleConfirm() {
 </script>
 
 <template>
-  <el-dialog v-model="dialogVisible" :title="title || 'Confirmar'" width="500px" :show-close="false"
+  <el-dialog v-model="dialogVisible" :title="title || 'Confirmar'" width="min(95vw, 500px)" :show-close="false"
     :close-on-click-modal="false">
     <span>{{ message }}</span>
+    <slot />
 
     <template #footer>
       <div class="dialog-footer">
@@ -43,7 +45,7 @@ function handleConfirm() {
           {{ cancelText || 'Cancel' }}
         </el-button>
 
-        <el-button :type="confirmType || 'primary'" :loading="loading" @click="handleConfirm">
+        <el-button :type="confirmType || 'primary'" :loading="loading" :disabled="confirmDisabled" @click="handleConfirm">
           {{ confirmText || 'Confirm' }}
         </el-button>
       </div>

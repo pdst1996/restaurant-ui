@@ -1,0 +1,184 @@
+<script setup lang="ts">
+import { ref } from 'vue'
+import type { CategoryResponse, ItemAttributeResponse, ItemRequest, ItemResponse, ItemSizeResponse } from '@/api/types'
+import { operations, itemPath } from '@/api/operations'
+import { useOperations, useMutation, usePaged, useQuery } from '@/composables/useOperations'
+import OperationState from '@/components/OperationState.vue'
+
+const { t, locale, money, confirm } = useOperations()
+const categoryId = ref<number>()
+const available = ref<boolean>()
+const { rows, page, size, total, loading, error, load } = usePaged<ItemResponse>(itemPath,
+  () => ({ categoryId: categoryId.value, available: available.value, includeInactive: true }))
+const { value: catalogs, loading: catalogLoading, error: catalogError, load: loadCatalogs } = useQuery(async () => {
+  const [categories, sizes, attributes] = await Promise.all([
+    operations.list<CategoryResponse>('/category/categories'),
+    operations.list<ItemSizeResponse>('/item-size/item-sizes'),
+    operations.list<ItemAttributeResponse>('/item-attribute/item-attributes'),
+  ])
+  return { categories, sizes, attributes }
+})
+void loadCatalogs()
+const { saving, failure, run } = useMutation()
+const editing = ref<ItemResponse>()
+const dialog = ref<'item' | 'category' | 'size'>()
+type Form = Omit<ItemRequest, 'categoryId'> & { categoryId?: number; es: string; en: string }
+const blank = (): Form => ({
+  sku: '', es: '', en: '', displayName: {}, description: '', price: 0,
+  available: true, active: true, img: '', sizeIds: [], attributeIds: [],
+})
+const form = ref<Form>(blank())
+const category = ref({ key: '', es: '', en: '' })
+const validation = ref('')
+function dialogVisibility(shown: boolean) { if (!shown) dialog.value = undefined }
+const label = (names?: Record<string, string>, fallback = '') => names?.[locale.value] || names?.es || names?.en || fallback
+const categoryLabel = (id?: number) => {
+  const entry = catalogs.value?.categories.find((c) => c.id === id)
+  return label(entry?.displayName, entry?.categoryKey)
+}
+const ids = (rows?: Array<{ id?: number }>) => (rows ?? []).flatMap((row) => row.id === undefined ? [] : [row.id])
+
+function open(row?: ItemResponse) {
+  editing.value = row
+  form.value = row ? {
+    sku: row.sku ?? '', es: row.displayName?.es ?? '', en: row.displayName?.en ?? '',
+    displayName: row.displayName ?? {}, description: row.description ?? '', price: row.price ?? 0,
+    categoryId: row.categoryId, available: row.available, active: row.active, img: row.img ?? '',
+    sizeIds: ids(row.sizes), attributeIds: ids(row.availableAttributes), barcodes: row.barcodes,
+  } : blank()
+  validation.value = ''
+  failure.value = ''
+  dialog.value = 'item'
+}
+
+function openCatalog(kind: 'category' | 'size') {
+  category.value = { key: '', es: '', en: '' }
+  validation.value = ''
+  failure.value = ''
+  dialog.value = kind
+}
+
+async function submit() {
+  const { es, en, sku, categoryId, img, description, price, ...fields } = form.value
+  validation.value = ''
+  if (!sku.trim() || !es.trim() || !en.trim() || !categoryId || !fields.sizeIds?.length ||
+      typeof price !== 'number' || !Number.isFinite(price) || price < 0 ||
+      (img?.trim() && !/^(https?:\/\/\S+|\/?[a-z0-9_][a-z0-9_./%?&=+#-]*)$/i.test(img.trim()))) {
+    validation.value = t('ops.invalidItem')
+    return
+  }
+  if (editing.value?.active && !fields.active && !await confirm(t('ops.confirmItemDeactivate'))) return
+  const body: ItemRequest = {
+    ...fields, categoryId, price, sku: sku.trim(), img: img?.trim(), description: description?.trim(),
+    displayName: { ...fields.displayName, es: es.trim(), en: en.trim() },
+  }
+  const result = await run(() => operations.saveItem(body, editing.value?.id))
+  if (result) {
+    dialog.value = undefined
+    await load()
+  }
+}
+
+async function saveCatalog() {
+  const { key, es, en } = category.value
+  validation.value = ''
+  if (!key.trim() || !es.trim() || !en.trim()) {
+    validation.value = t('ops.invalidCategory')
+    return
+  }
+  const names = { es: es.trim(), en: en.trim() }
+  const result = await run<CategoryResponse | ItemSizeResponse>(() => dialog.value === 'size'
+    ? operations.createSize({ sizeKey: key.trim(), displayName: names })
+    : operations.createCategory({ categoryKey: key.trim(), displayName: names }))
+  if (result) {
+    dialog.value = undefined
+    await loadCatalogs()
+  }
+}
+</script>
+
+<template>
+  <section class="ops-page">
+    <h1>{{ t('ops.items') }}</h1>
+    <div class="ops-toolbar">
+      <el-select v-model="categoryId" :placeholder="t('ops.category')" :aria-label="t('ops.category')" :loading="catalogLoading" clearable>
+        <el-option v-for="c in catalogs?.categories" :key="c.id" :label="label(c.displayName, c.categoryKey)" :value="c.id!" />
+      </el-select>
+      <el-select v-model="available" :placeholder="t('ops.availability')" :aria-label="t('ops.availability')" clearable>
+        <el-option :label="t('ops.available')" :value="true" /><el-option :label="t('ops.unavailable')" :value="false" />
+      </el-select>
+      <el-button type="primary" :disabled="catalogLoading || !!catalogError" @click="open()">{{ t('ops.newItem') }}</el-button>
+      <el-button @click="openCatalog('category')">{{ t('ops.newCategory') }}</el-button>
+      <el-button @click="openCatalog('size')">{{ t('ops.newSize') }}</el-button>
+    </div>
+    <OperationState v-if="catalogError" :loading="catalogLoading" :error="catalogError" @retry="loadCatalogs" />
+    <OperationState :loading="loading" :error="error" :empty="!rows.length" @retry="load">
+      <el-table :data="rows" row-key="id">
+        <el-table-column prop="sku" label="SKU" min-width="100" />
+        <el-table-column :label="t('ops.name')" min-width="155">
+          <template #default="{ row }">{{ label(row.displayName, row.sku) }}</template>
+        </el-table-column>
+        <el-table-column :label="t('ops.category')" min-width="125">
+          <template #default="{ row }">{{ categoryLabel(row.categoryId) }}</template>
+        </el-table-column>
+        <el-table-column :label="t('ops.price')" min-width="105">
+          <template #default="{ row }">{{ money(row.price) }}</template>
+        </el-table-column>
+        <el-table-column :label="t('ops.availability')" min-width="125">
+          <template #default="{ row }">
+            <el-tag :type="row.active && row.available ? 'success' : 'info'">{{ t(!row.active ? 'ops.inactive' : row.available ? 'ops.available' : 'ops.unavailable') }}</el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column :label="t('ops.actions')" min-width="95">
+          <template #default="{ row }"><el-button text :disabled="catalogLoading || !!catalogError" @click="open(row)">{{ t('ops.edit') }}</el-button></template>
+        </el-table-column>
+      </el-table>
+    </OperationState>
+    <el-pagination v-if="total > size" v-model:current-page="page" class="ops-pagination" :page-size="size" :total="total" layout="prev, pager, next" :pager-count="5" />
+
+    <el-dialog :model-value="dialog !== undefined" :title="t(dialog === 'category' ? 'ops.newCategory' : dialog === 'size' ? 'ops.newSize' : editing ? 'ops.editItem' : 'ops.newItem')"
+      width="min(95vw, 48rem)" :close-on-click-modal="false" @update:model-value="dialogVisibility">
+      <el-alert v-if="validation || failure" class="ops-error" :title="validation || failure" type="error" :closable="false" />
+      <el-form v-if="dialog === 'item'" label-position="top" :disabled="saving" @submit.prevent="submit">
+        <div class="ops-form-grid">
+          <el-form-item label="SKU" required><el-input v-model="form.sku" maxlength="255" /></el-form-item>
+          <el-form-item :label="t('ops.category')" required>
+            <el-select v-model="form.categoryId">
+              <el-option v-for="c in catalogs?.categories" :key="c.id" :label="label(c.displayName, c.categoryKey)" :value="c.id!" />
+            </el-select>
+          </el-form-item>
+          <el-form-item :label="t('ops.nameEs')" required><el-input v-model="form.es" maxlength="255" /></el-form-item>
+          <el-form-item :label="t('ops.nameEn')" required><el-input v-model="form.en" maxlength="255" /></el-form-item>
+          <el-form-item :label="t('ops.price')" required><el-input-number v-model="form.price" :min="0" :max="9999999999.99" :precision="2" :step="1" /></el-form-item>
+          <el-form-item :label="t('ops.image')"><el-input v-model="form.img" maxlength="2048" placeholder="https://…" /></el-form-item>
+          <el-form-item :label="t('ops.sizes')" required>
+            <el-select v-model="form.sizeIds" multiple collapse-tags>
+              <el-option v-for="s in catalogs?.sizes" :key="s.id" :label="label(s.displayName, s.sizeKey)" :value="s.id!" />
+            </el-select>
+          </el-form-item>
+          <el-form-item :label="t('ops.attributes')">
+            <el-select v-model="form.attributeIds" multiple collapse-tags>
+              <el-option v-for="attr in catalogs?.attributes" :key="attr.id" :label="label(attr.displayName, attr.attributeKey)" :value="attr.id!" />
+            </el-select>
+          </el-form-item>
+          <el-form-item :label="t('ops.active')"><el-switch v-model="form.active" /></el-form-item>
+          <el-form-item :label="t('ops.available')"><el-switch v-model="form.available" /></el-form-item>
+        </div>
+        <el-form-item :label="t('ops.description')"><el-input v-model="form.description" type="textarea" maxlength="255" /></el-form-item>
+        <div class="ops-actions">
+          <el-button @click="dialog = undefined">{{ t('common.cancel') }}</el-button>
+          <el-button type="primary" native-type="submit" :loading="saving">{{ t('ops.save') }}</el-button>
+        </div>
+      </el-form>
+      <el-form v-else-if="dialog" label-position="top" :disabled="saving" @submit.prevent="saveCatalog">
+        <el-form-item :label="t(dialog === 'category' ? 'ops.categoryKey' : 'ops.sizeKey')" required><el-input v-model="category.key" maxlength="255" /></el-form-item>
+        <el-form-item :label="t('ops.nameEs')" required><el-input v-model="category.es" maxlength="255" /></el-form-item>
+        <el-form-item :label="t('ops.nameEn')" required><el-input v-model="category.en" maxlength="255" /></el-form-item>
+        <div class="ops-actions">
+          <el-button @click="dialog = undefined">{{ t('common.cancel') }}</el-button>
+          <el-button type="primary" native-type="submit" :loading="saving">{{ t('ops.save') }}</el-button>
+        </div>
+      </el-form>
+    </el-dialog>
+  </section>
+</template>

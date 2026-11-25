@@ -3,9 +3,16 @@ import HomeView from '../views/HomeView.vue'
 import LoginView from '@/views/LoginView.vue'
 import MainLayout from '@/layouts/MainLayout.vue'
 import NotFoundView from '@/views/NotFoundView.vue'
-import OrderView from '@/views/orders/OrderView.vue'
 import { pinia } from '@/stores'
 import { useAuthStore } from '@/stores/auth'
+
+declare module 'vue-router' {
+  interface RouteMeta {
+    requiresAuth?: boolean
+    permissions?: string[]
+    adminOnly?: boolean
+  }
+}
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -19,9 +26,18 @@ const router = createRouter({
     {
       path: '/',
       component: MainLayout,
+      meta: { requiresAuth: true },
       children: [
-        { path: '', name: 'home', component: HomeView, meta: { requiresAuth: true } },
-        { path: 'orders', name: 'orders', component: () => import('@/views/orders/OrderView.vue'), meta: { requiresAuth: true } },
+        { path: '', name: 'home', component: HomeView },
+        { path: 'orders', name: 'orders', component: () => import('@/views/orders/OrderView.vue'), meta: { permissions: ['orders:view'] } },
+        { path: 'kitchen', name: 'kitchen', component: () => import('@/views/operations/OrderBoard.vue'), props: { mode: 'kitchen' }, meta: { permissions: ['orders:view', 'orders:prepare'] } },
+        { path: 'waiter', name: 'waiter', component: () => import('@/views/operations/OrderBoard.vue'), props: { mode: 'waiter' }, meta: { permissions: ['orders:view', 'orders:serve'] } },
+        { path: 'cash', name: 'cash', component: () => import('@/views/operations/OrderBoard.vue'), props: { mode: 'cash' }, meta: { permissions: ['orders:view', 'payments:view'] } },
+        { path: 'cash/:id(\\d+)', name: 'checkout', component: () => import('@/views/operations/CheckoutView.vue'), props: true, meta: { permissions: ['orders:view', 'payments:view'] } },
+        { path: 'admin/users', name: 'users', component: () => import('@/views/admin/UsersView.vue'), meta: { permissions: ['users:manage'] } },
+        { path: 'admin/roles', name: 'roles', component: () => import('@/views/admin/RolesView.vue'), meta: { permissions: ['roles:manage'], adminOnly: true } },
+        { path: 'admin/items', name: 'items', component: () => import('@/views/admin/ItemsView.vue'), meta: { permissions: ['items:view', 'items:manage'] } },
+        { path: 'forbidden', name: 'forbidden', component: () => import('@/views/ForbiddenView.vue') },
       ],
     },
     {
@@ -33,7 +49,7 @@ const router = createRouter({
   ],
 })
 
-router.beforeEach((to) => {
+router.beforeEach(async (to) => {
   const auth = useAuthStore(pinia)
   const logged = auth.checkSession() // revisa expiración en cada navegación
 
@@ -42,6 +58,14 @@ router.beforeEach((to) => {
   }
   if (to.name === 'login' && logged) {
     return { name: 'home' }
+  }
+  if (to.meta.permissions && !auth.user?.role?.permissions) await auth.init()
+  if (to.meta.requiresAuth && !auth.checkSession()) {
+    return { name: 'login', query: { redirect: to.fullPath } }
+  }
+  if ((to.meta.adminOnly && auth.user?.role?.name !== 'admin') ||
+      to.meta.permissions?.some((permission) => !auth.can(permission))) {
+    return { name: 'forbidden' }
   }
 })
 

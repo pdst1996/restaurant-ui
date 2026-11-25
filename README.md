@@ -1,6 +1,9 @@
 # restaurant-ui
 
-This template should help get you started developing with Vue 3 in Vite.
+Interfaz de restaurante (Vue 3, Pinia y Element Plus). Usa Node 22.18+ o 24.12+.
+La API local se espera en `http://localhost:8088/api`; cambia `VITE_API_BASE_URL`
+en `.env` si tu entorno usa otra URL. Consulta `../restaurant/docs/CAMBIOS.md` para
+las cuentas iniciales, los permisos y el flujo de caja.
 
 ## Recommended IDE Setup
 
@@ -34,6 +37,9 @@ npm install
 ```sh
 npm run dev
 ```
+
+El desarrollo y el build usan los tipos de API versionados. Si cambia el contrato,
+arranca el backend local y ejecuta `npm run gen:api` para regenerar `src/api/api.ts`.
 
 ### Type-Check, Compile and Minify for Production
 

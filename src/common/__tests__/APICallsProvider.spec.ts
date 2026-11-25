@@ -88,7 +88,7 @@ describe.each([
       const data = { id: 42 }
       vi.mocked(http[method]).mockResolvedValue({ data })
       setAppLoading(initialLoading)
-      const onLoadingChange = vi.fn()
+      const onLoadingChange = vi.fn<(value: boolean) => void>()
       const stop = watch(appLoading, onLoadingChange, { flush: 'sync' })
 
       try {
@@ -104,7 +104,7 @@ describe.each([
 
   it('no activa la carga global tampoco si falla en segundo plano', async () => {
     vi.mocked(http[method]).mockRejectedValue(new Error('Network error'))
-    const onLoadingChange = vi.fn()
+    const onLoadingChange = vi.fn<(value: boolean) => void>()
     const stop = watch(appLoading, onLoadingChange, { flush: 'sync' })
 
     try {

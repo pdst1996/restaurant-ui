@@ -188,7 +188,7 @@ a,
   font-weight: 650;
 }
 
-.action-card__button :deep(> span) {
+.action-card__button > span {
   display: flex;
   width: 100%;
   justify-content: space-between;
