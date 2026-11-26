@@ -38,6 +38,7 @@ const router = createRouter({
         { path: 'tables', name: 'table-plan', component: () => import('@/views/operations/TablePlanView.vue'), meta: { tablesAccess: true } },
         { path: 'cash/shifts', name: 'cash-shifts', component: () => import('@/views/operations/CashShiftView.vue'), meta: { anyPermission: ['shifts:open', 'shifts:close', 'shifts:view_all', 'cash:move'] } },
         { path: 'inventory', name: 'inventory', component: () => import('@/views/operations/InventoryView.vue'), meta: { anyPermission: ['inventory:view', 'inventory:manage'] } },
+        { path: 'reports', name: 'reports', component: () => import('@/views/operations/ReportsView.vue'), meta: { anyPermission: ['reports:view', 'reports:view_own'] } },
         { path: 'pos/order/:orderId(\\d+)', name: 'pos-add', component: () => import('@/views/orders/PosView.vue'), props: true, meta: { permissions: ['orders:view', 'orders:edit', 'orders:update_status', 'items:view'] } },
         { path: 'kitchen', name: 'kitchen', component: () => import('@/views/operations/KitchenBoard.vue'), meta: { kitchenAccess: true } },
         { path: 'waiter', name: 'waiter', component: () => import('@/views/operations/OrderBoard.vue'), props: { mode: 'waiter' }, meta: { permissions: ['orders:view', 'orders:serve'] } },

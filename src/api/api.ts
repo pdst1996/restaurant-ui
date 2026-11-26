@@ -980,6 +980,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/reports/{kind}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["report"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/reports/{kind}/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["export"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/reports/catalog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["catalog"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/pos/waiters": {
         parameters: {
             query?: never;
@@ -2376,6 +2424,51 @@ export interface components {
             id?: number;
             name?: string;
             active?: boolean;
+        };
+        Filter: {
+            /** Format: date */
+            from?: string;
+            /** Format: date */
+            to?: string;
+            /** Format: int64 */
+            shift?: number;
+            /** Format: int64 */
+            waiter?: number;
+            /** Format: int64 */
+            station?: number;
+            /** @enum {string} */
+            method?: "CASH" | "CARD" | "TRANSFER";
+            /** @enum {string} */
+            type?: "TABLE" | "TAKEOUT" | "DELIVERY";
+            /** @enum {string} */
+            granularity?: "DAY" | "WEEK" | "MONTH";
+            sort?: string;
+            /** @enum {string} */
+            direction?: "ASC" | "DESC";
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            size?: number;
+        };
+        Report: {
+            columns?: string[];
+            rows?: {
+                [key: string]: unknown;
+            }[];
+            /** Format: int64 */
+            total?: number;
+            kpis?: {
+                [key: string]: unknown;
+            }[];
+            timeZone?: string;
+        };
+        Catalog: {
+            reports?: ("SALES" | "METHODS" | "WAITERS" | "ITEMS" | "CATEGORIES" | "PEAK" | "KITCHEN" | "ADJUSTMENTS" | "TABLES" | "STOCK" | "INVENTORY" | "SHIFTS")[];
+            waiters?: components["schemas"]["Option"][];
+            stations?: components["schemas"]["Option"][];
+            shifts?: components["schemas"]["Option"][];
+            ownOnly?: boolean;
+            timeZone?: string;
         };
         Waiter: {
             /** Format: int64 */
@@ -4541,6 +4634,74 @@ export interface operations {
                 };
                 content: {
                     "*/*": number;
+                };
+            };
+        };
+    };
+    report: {
+        parameters: {
+            query: {
+                filter: components["schemas"]["Filter"];
+            };
+            header?: never;
+            path: {
+                kind: "SALES" | "METHODS" | "WAITERS" | "ITEMS" | "CATEGORIES" | "PEAK" | "KITCHEN" | "ADJUSTMENTS" | "TABLES" | "STOCK" | "INVENTORY" | "SHIFTS";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Report"];
+                };
+            };
+        };
+    };
+    export: {
+        parameters: {
+            query: {
+                filter: components["schemas"]["Filter"];
+            };
+            header?: never;
+            path: {
+                kind: "SALES" | "METHODS" | "WAITERS" | "ITEMS" | "CATEGORIES" | "PEAK" | "KITCHEN" | "ADJUSTMENTS" | "TABLES" | "STOCK" | "INVENTORY" | "SHIFTS";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv;charset=UTF-8": string;
+                };
+            };
+        };
+    };
+    catalog: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Catalog"];
                 };
             };
         };
