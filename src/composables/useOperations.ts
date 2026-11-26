@@ -4,15 +4,14 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import { useI18n } from 'vue-i18n'
 import type { ApiError } from '@/api/types'
 import { operations, type Query } from '@/api/operations'
+import { formatDate, formatMoney, useStoreSettings } from './useStoreSettings'
 
 export function useOperations() {
   const { t, locale } = useI18n()
-  const money = (value?: number | null) => new Intl.NumberFormat(locale.value === 'en' ? 'en-US' : 'es-MX', {
-    style: 'currency', currency: 'MXN',
-  }).format(value ?? 0)
-  const date = (value?: string | null) => value
-    ? new Intl.DateTimeFormat(locale.value === 'en' ? 'en-US' : 'es-MX', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(value))
-    : '—'
+  const store = useStoreSettings()
+  const money = (value?: number | null, currency?: string, decimals?: number) =>
+    formatMoney(value ?? 0, locale.value, store.format?.regional, currency, decimals)
+  const date = (value?: string | null) => value ? formatDate(value, locale.value, store.format) : '—'
   const errorText = (error: unknown) => {
     const body = isAxiosError<ApiError>(error) ? error.response?.data : undefined
     return body?.errorMessage?.[locale.value] || body?.message || t('errors.apiError')

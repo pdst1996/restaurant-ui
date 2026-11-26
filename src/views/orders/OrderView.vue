@@ -16,8 +16,14 @@ import CreateOrderView from './CreateOrderView.vue'
 import type { FilterOrderRequest, OrderResponse } from '../../api/types.ts'
 import APICallsProvider from '@/common/APICallsProvider.ts'
 import { useAuth } from '@/composables/useAuth.ts'
+import { formatMoney, useStoreSettings } from '@/composables/useStoreSettings'
+import { getLocale } from '@/locales'
 
 const { user, can } = useAuth()
+const store = useStoreSettings()
+function showTotal(order: OrderResponse) {
+  return formatMoney(order.total ?? 0, getLocale(), store.format?.regional, order.currency, order.decimals)
+}
 const canCreate = computed(() => can('orders:create') && can('orders:edit'))
 
 // Table variables
@@ -324,7 +330,7 @@ watch(createOrderModal, (open) => {
       <el-table-column prop="itemsQty" label="Artículos" min-width="90" />
       <el-table-column prop="total" label="Total" min-width="120">
         <template #default="scope">
-          {{ scope.row.total.toLocaleString('es-MX', { style: 'currency', currency: 'MXN' }) }}
+          {{ showTotal(scope.row) }}
         </template>
       </el-table-column>
       <el-table-column v-if="ordersView === 'active'" prop="user" label="Mesero/a" min-width="75">

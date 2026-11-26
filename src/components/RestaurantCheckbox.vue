@@ -1,5 +1,9 @@
 <script setup lang="ts">
 import { computed, useId } from 'vue';
+import { formatMoney, useStoreSettings } from '@/composables/useStoreSettings'
+import { getLocale } from '@/locales'
+
+const store = useStoreSettings()
 
 type Val = string | number;
 
@@ -39,7 +43,7 @@ const isChecked = computed(() =>
 
     <span class="rc-label">{{ label }}</span>
 
-    <span v-if="extraPrice > 0" class="rc-price">+${{ extraPrice.toFixed(2) }}</span>
+    <span v-if="extraPrice > 0" class="rc-price">+{{ formatMoney(extraPrice, getLocale(), store.format?.regional) }}</span>
   </label>
 </template>
 

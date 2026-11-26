@@ -15,11 +15,15 @@ import Utils from '@/common/Utils'
 import { FALLBACK_IMG } from '@/common/Constants'
 import Search from '@/components/Search.vue'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
+import { formatMoney, useStoreSettings } from '@/composables/useStoreSettings'
 
 // Hay varias raíces: los atributos no deben heredarse en un diálogo arbitrario.
 defineOptions({ inheritAttrs: false })
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
+const store = useStoreSettings()
+const money = (amount: number, current = false) => formatMoney(amount, locale.value, store.format?.regional,
+  current ? currentOrder.value?.currency : undefined, current ? currentOrder.value?.decimals : undefined)
 const { nextZIndex } = useZIndex()
 const currentOrder = defineModel<OrderResponse>('currentOrder')
 const isProductDialogOpen = defineModel<boolean>({ default: false })
@@ -363,8 +367,7 @@ defineExpose({ removeItemFromOrder, refreshOrder })
           </el-col>
           <el-col :lg="3" :sm="5" :xs="6">
             <div class="order-total">
-              <span class="currency-symbol">$</span>
-              {{ Utils.formatPrice(orderTotal) }}
+              {{ money(orderTotal, true) }}
             </div>
           </el-col>
           <el-col :lg="7" :sm="12" :xs="12">
@@ -420,8 +423,7 @@ defineExpose({ removeItemFromOrder, refreshOrder })
 
               <div class="item-footer">
                 <div class="item-price">
-                  <span class="currency-symbol">$</span>
-                  {{ Utils.formatPrice(Utils.getItemPrice(item)) }}
+                  {{ money(Utils.getItemPrice(item)) }}
                 </div>
 
                 <el-button v-if="item.id !== undefined && removableLineByItemId.has(item.id)" circle class="remove-item-button"
@@ -485,7 +487,7 @@ defineExpose({ removeItemFromOrder, refreshOrder })
                       {{ Utils.getNlsMessageString(selectedItem.displayName, '') }}
                     </div>
                     <div class="details-price">
-                      ${{ Utils.formatPrice(Utils.getItemPrice(selectedItem)) }}
+                      {{ money(Utils.getItemPrice(selectedItem)) }}
                     </div>
                     <div class="details-item-description">
                       {{ selectedItem.description || ' ' }}

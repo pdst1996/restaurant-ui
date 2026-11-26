@@ -83,6 +83,8 @@ beforeEach(async () => {
     id: 42,
     status: 'DRAFT',
     orderNumber: 'BORRADOR-42',
+    currency: 'USD',
+    decimals: 2,
     customer: 'Cliente sin guardar',
     table: { id: 3 },
     allergies: [{ id: 5 }],
@@ -161,13 +163,13 @@ async function confirmRemoval() {
 describe('Productos de una orden sincronizados con el backend', () => {
   it('cuenta unidades y calcula el total cuando el servidor no lo incluye', () => {
     expect(view().getComponent(ElBadge).props('value')).toBe(3)
-    expect(dom().get('.order-total').text()).toBe('$ 75.00')
+    expect(dom().get('.order-total').text()).toBe('75,00\u00a0US$')
   })
 
   it('usa el total devuelto por el servidor', async () => {
     order.value = { ...order.value, total: 82.5 }
     await flushPromises()
-    expect(dom().get('.order-total').text()).toBe('$ 82.50')
+    expect(dom().get('.order-total').text()).toBe('82,50\u00a0US$')
   })
 
   it('guarda primero y reemplaza las líneas y los totales con la consulta, sin mutar la orden anterior', async () => {
@@ -208,7 +210,7 @@ describe('Productos de una orden sincronizados con el backend', () => {
       togo: true,
     })
     expect(dom().get('.item-counter').text()).toBe('4')
-    expect(dom().get('.order-total').text()).toBe('$ 112.00')
+    expect(dom().get('.order-total').text()).toBe('112,00\u00a0US$')
     expect(view().emitted('loading')).toEqual([[true], [false]])
   })
 

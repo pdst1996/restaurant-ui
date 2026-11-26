@@ -32,6 +32,7 @@ const entries = computed(() => [
     { path: '/admin/users', label: 'ops.users', show: can('users:manage') },
     { path: '/admin/roles', label: 'ops.roles', show: can('roles:manage') && user.value?.role?.name === 'admin' },
     { path: '/admin/items', label: 'ops.items', show: can('items:manage') && can('items:view') },
+    { path: '/admin/store-settings', label: 'settings.title', show: can('settings:view') || can('settings:manage') },
 ].filter((entry) => entry.show))
 const mobileMenuOpen = ref(false)
 const isDark = computed({

@@ -120,8 +120,4 @@ export default class Utils {
     return !!item?.id && item.status === 'PENDING'
   }
 
-  public static formatPrice(price: number): string {
-    return price.toFixed(2);
-  }
-
 }

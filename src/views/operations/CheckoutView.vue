@@ -7,10 +7,13 @@ import { useMutation, useOperations, useQuery } from '@/composables/useOperation
 import OperationState from '@/components/OperationState.vue'
 import { useAuthStore } from '@/stores/auth'
 import { pinia } from '@/stores'
+import { useStoreSettings } from '@/composables/useStoreSettings'
+import type { PaymentMethod } from '@/api/storeSettings'
 
 const props = defineProps<{ id: string }>()
 const auth = useAuthStore(pinia)
-const { t, locale, date, money, reason, confirm, errorText } = useOperations()
+const { t, locale, date, money: baseMoney, reason, confirm, errorText } = useOperations()
+const store = useStoreSettings()
 const orderId = computed(() => Number(props.id))
 const { value, loading, error, load } = useQuery(async () => {
   const id = orderId.value
@@ -44,12 +47,27 @@ watch(orderId, (id) => {
   amount.value = undefined
   tip.value = 0
   cashReceived.value = undefined
-  method.value = 'CASH'
+  method.value = (Object.keys(store.format?.methods ?? {})[0] ?? 'CASH') as PaymentMethod
   outcome.value = 'APPROVE'
   void load()
 }, { immediate: true })
 
-const available = computed(() => Math.max(0, Math.round(((value.value?.balance.balance ?? 0) - (value.value?.balance.pending ?? 0)) * 100) / 100))
+const decimals = computed(() => value.value?.balance.decimals ?? store.format?.regional.decimals ?? 2)
+const units = computed(() => 10 ** decimals.value)
+const toMinor = (number: number) => Math.round(number * units.value)
+const available = computed(() => Math.max(0, toMinor(value.value?.balance.balance ?? 0) -
+  toMinor(value.value?.balance.pending ?? 0)) / units.value)
+const money = (amount?: number | null) => baseMoney(amount, value.value?.balance.currency, decimals.value)
+const methods = computed(() => Object.keys(store.format?.methods ??
+  { CASH: true, CARD: true, TRANSFER: true }) as PaymentMethod[])
+watch(methods, (allowed) => {
+  if (!allowed.includes(method.value) && allowed[0]) method.value = allowed[0]
+}, { immediate: true })
+const receipt = computed(() => store.format?.receipt)
+const tipLabel = (rate: number) => new Intl.NumberFormat(locale.value, { style: 'percent', maximumFractionDigits: 2 }).format(rate)
+function suggestTip(rate: number) {
+  tip.value = toMinor((value.value?.balance.total ?? 0) * rate) / units.value
+}
 const closed = computed(() => value.value?.order.status === 'PAID')
 const containsMock = computed(() => value.value?.order.payments?.some(p => p.externalReference?.startsWith('mock-') && p.status === 'COMPLETED'))
 const payable = computed(() => value.value?.order.status === 'SERVED' && (available.value > 0 || !!attempt.value))
@@ -69,13 +87,13 @@ async function pay() {
   if (submitting.value || saving.value) return
   formError.value = ''
   if (!attempt.value) {
-    const principal = amount.value ?? available.value
+    const principal = store.format?.partial === false ? available.value : amount.value ?? available.value
     const gratuity = tip.value ?? 0
     const changeCents = method.value === 'CASH'
-      ? Math.round((cashReceived.value ?? 0) * 100) - Math.round(principal * 100) - Math.round(gratuity * 100)
+      ? toMinor(cashReceived.value ?? 0) - toMinor(principal) - toMinor(gratuity)
       : 0
     if (!Number.isFinite(principal) || principal <= 0 || principal > available.value ||
-        !Number.isFinite(gratuity) || gratuity < 0 || changeCents < 0) {
+        !Number.isFinite(gratuity) || gratuity < 0 || (store.format?.tipRequired && gratuity === 0) || changeCents < 0) {
       formError.value = t('ops.invalidPayment')
       return
     }
@@ -137,8 +155,10 @@ function printReceipt() { window.print() }
     <h1 class="checkout-controls">{{ t('ops.checkout') }}</h1>
     <OperationState :loading="loading" :error="error" :empty="!value" @retry="load">
       <template v-if="value">
-        <article class="receipt">
+        <article class="receipt" :style="{ '--paper': (receipt?.paperMm ?? 80) + 'mm' }">
           <header>
+            <strong v-if="store.format?.businessName">{{ store.format.businessName }}</strong>
+            <p v-if="receipt?.header" class="receipt-copy">{{ receipt.header }}</p>
             <h2>{{ t(closed ? 'ops.receipt' : 'ops.orderSummary') }} · {{ value.order.orderNumber }}</h2>
             <p>{{ date(value.order.createdAt) }} · {{ t('ops.status.' + value.order.status) }}</p>
             <p v-if="value.order.customer">{{ value.order.customer }}</p>
@@ -151,7 +171,17 @@ function printReceipt() { window.print() }
           </ul>
           <dl class="receipt-totals">
             <dt>{{ t('ops.subtotal') }}</dt><dd>{{ money(value.balance.subtotal) }}</dd>
-            <dt>{{ t('ops.tax') }}</dt><dd>{{ money(value.balance.tax) }}</dd>
+            <template v-if="receipt?.taxBreakdown !== false">
+              <template v-if="value.balance.taxes?.length">
+                <template v-for="(tax, index) in value.balance.taxes" :key="index">
+                  <dt>{{ tax.name }}</dt><dd>{{ money(tax.amount) }}</dd>
+                </template>
+              </template>
+              <template v-else><dt>{{ t('ops.tax') }}</dt><dd>{{ money(value.balance.tax) }}</dd></template>
+            </template>
+            <template v-if="value.balance.serviceCharge">
+              <dt>{{ t('settings.serviceCharge') }}</dt><dd>{{ money(value.balance.serviceCharge) }}</dd>
+            </template>
             <dt>{{ t('ops.total') }}</dt><dd>{{ money(value.balance.total) }}</dd>
             <dt>{{ t('ops.tips') }}</dt><dd>{{ money(value.balance.tip) }}</dd>
             <dt>{{ t('ops.paid') }}</dt><dd>{{ money(value.balance.paid) }}</dd>
@@ -161,6 +191,10 @@ function printReceipt() { window.print() }
             <dt><strong>{{ t('ops.balance') }}</strong></dt><dd><strong>{{ money(value.balance.balance) }}</strong></dd>
           </dl>
           <p v-if="containsMock" class="mock-label">{{ t('ops.mockReceipt') }}</p>
+          <p v-if="receipt?.showSuggestedTips && store.format?.suggestedTips.length">
+            {{ t('settings.suggestedTips') }}: {{ store.format.suggestedTips.map(tipLabel).join(' · ') }}
+          </p>
+          <p v-if="receipt?.footer" class="receipt-copy">{{ receipt.footer }}</p>
           <p v-if="closed">{{ t('ops.notInvoice') }}</p>
           <section v-if="closed" class="print-payments">
             <h3>{{ t('ops.payments') }}</h3>
@@ -183,18 +217,22 @@ function printReceipt() { window.print() }
             <el-form label-position="top" :disabled="submitting || saving" @submit.prevent="pay">
               <div v-if="!attempt" class="ops-form-grid">
                 <el-form-item :label="t('ops.amount')" required>
-                  <el-input-number v-model="amount" :placeholder="String(available)" :min="0.01" :max="available" :precision="2" :step="1" />
+                  <el-input-number v-model="amount" :placeholder="String(available)" :min="1 / units" :max="available"
+                    :precision="decimals" :step="1 / units" :disabled="store.format?.partial === false" />
                 </el-form-item>
-                <el-form-item :label="t('ops.tips')"><el-input-number v-model="tip" :min="0" :precision="2" :step="1" /></el-form-item>
+                <el-form-item :label="t('ops.tips')" :required="store.format?.tipRequired">
+                  <el-input-number v-model="tip" :min="0" :precision="decimals" :step="1 / units" />
+                  <div class="suggestions">
+                    <el-button v-for="rate in store.format?.suggestedTips" :key="rate" @click="suggestTip(rate)">{{ tipLabel(rate) }}</el-button>
+                  </div>
+                </el-form-item>
                 <el-form-item :label="t('ops.paymentMethod')" required>
                   <el-select v-model="method">
-                    <el-option :label="t('ops.method.CASH')" value="CASH" />
-                    <el-option :label="t('ops.method.CARD')" value="CARD" />
-                    <el-option :label="t('ops.method.TRANSFER')" value="TRANSFER" />
+                    <el-option v-for="option in methods" :key="option" :label="t('ops.method.' + option)" :value="option" />
                   </el-select>
                 </el-form-item>
                 <el-form-item v-if="method === 'CASH'" :label="t('ops.cashReceived')" required>
-                  <el-input-number v-model="cashReceived" :min="0" :precision="2" :step="1" />
+                  <el-input-number v-model="cashReceived" :min="0" :precision="decimals" :step="1 / units" />
                 </el-form-item>
                 <el-form-item v-else :label="t('ops.mockOutcome')">
                   <el-select v-model="outcome">
@@ -242,6 +280,9 @@ function printReceipt() { window.print() }
 <style scoped>
 .receipt { border: 1px solid var(--el-border-color); border-radius: .75rem; max-width: 42rem; padding: 1rem; margin-bottom: 1.5rem; }
 .receipt-lines { padding: 0; }
+.receipt-copy { white-space: pre-line; overflow-wrap: anywhere; }
+.suggestions { display: flex; gap: .4rem; flex-wrap: wrap; margin-top: .4rem; }
+.suggestions :deep(.el-button) { margin: 0; min-height: 44px; }
 .receipt-lines li { display: flex; justify-content: space-between; gap: 1rem; }
 .receipt-totals { display: grid; grid-template-columns: 1fr auto; gap: .25rem 1rem; }
 .receipt-totals dd { margin: 0; text-align: right; }
@@ -251,7 +292,7 @@ function printReceipt() { window.print() }
 @media print {
   :global(body *) { visibility: hidden; }
   .receipt, .receipt :deep(*) { visibility: visible; }
-  .receipt { position: absolute; left: 0; top: 0; border: 0; max-width: none; width: 100%; color: black; }
+  .receipt { position: absolute; left: 0; top: 0; border: 0; max-width: var(--paper); width: 100%; color: black; }
   .checkout-controls { display: none; }
   .print-payments { display: block; }
 }

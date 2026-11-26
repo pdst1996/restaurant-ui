@@ -20,6 +20,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/store/settings/{section}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/role/roles/{id}": {
         parameters: {
             query?: never;
@@ -428,6 +444,38 @@ export interface paths {
             cookie?: never;
         };
         get: operations["getTablesCount"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/store/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["settings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/store/format": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["format"];
         put?: never;
         post?: never;
         delete?: never;
@@ -995,6 +1043,8 @@ export interface components {
             total?: number;
             otherAllergies?: string;
             notes?: string;
+            /** @enum {string} */
+            type?: "TABLE" | "TAKEOUT" | "DELIVERY";
         };
         OrderResponse: {
             /** Format: int64 */
@@ -1016,6 +1066,11 @@ export interface components {
             itemsQty?: number;
             otherAllergies?: string;
             notes?: string;
+            /** @enum {string} */
+            type?: "TABLE" | "TAKEOUT" | "DELIVERY";
+            currency?: string;
+            /** Format: int32 */
+            decimals?: number;
         };
         PaymentResponse: {
             /** Format: int64 */
@@ -1097,6 +1152,154 @@ export interface components {
             role: components["schemas"]["RoleReferenceRequest"];
             active: boolean;
         };
+        JsonNode: {
+            container?: boolean;
+            /** @enum {string} */
+            nodeType?: "ARRAY" | "BINARY" | "BOOLEAN" | "MISSING" | "NULL" | "NUMBER" | "OBJECT" | "POJO" | "STRING";
+            string?: boolean;
+            integralNumber?: boolean;
+            missingNode?: boolean;
+            valueNode?: boolean;
+            object?: boolean;
+            pojo?: boolean;
+            floatingPointNumber?: boolean;
+            short?: boolean;
+            int?: boolean;
+            long?: boolean;
+            double?: boolean;
+            bigDecimal?: boolean;
+            bigInteger?: boolean;
+            /** @deprecated */
+            textual?: boolean;
+            boolean?: boolean;
+            binary?: boolean;
+            array?: boolean;
+            empty?: boolean;
+            null?: boolean;
+            float?: boolean;
+            number?: boolean;
+            embeddedValue?: boolean;
+        };
+        Billing: {
+            taxes: components["schemas"]["Tax"][];
+            taxIncluded: boolean;
+            serviceRate: number;
+            /** @enum {string} */
+            rounding: "HALF_UP" | "HALF_EVEN" | "DOWN" | "UP";
+            suggestedTips: number[];
+            tipRequired: boolean;
+        };
+        Cash: {
+            requireOpenShift: boolean;
+            suggestedFloat: number;
+            differenceTolerance: number;
+            blindClose: boolean;
+        };
+        General: {
+            name: string;
+            legalName?: string;
+            taxId?: string;
+            address?: string;
+            phone?: string;
+            /** Format: email */
+            email?: string;
+            logo?: string;
+            timeZone: string;
+            /** @enum {string} */
+            dateStyle: "SHORT" | "MEDIUM" | "LONG";
+            /** @enum {string} */
+            timeStyle: "H12" | "H24";
+        };
+        Hours: {
+            days: {
+                [key: string]: components["schemas"]["Interval"][];
+            };
+        };
+        Interval: {
+            from: string;
+            to: string;
+        };
+        Inventory: {
+            enabled: boolean;
+            /** @enum {string} */
+            deduction: "KITCHEN" | "PAYMENT";
+            markSoldOut: boolean;
+            lowStockAlerts: boolean;
+        };
+        Kitchen: {
+            automatic: boolean;
+            /** Format: int32 */
+            preparationMinutes: number;
+            /** Format: int32 */
+            lateMinutes: number;
+            sound: boolean;
+        };
+        Orders: {
+            types: ("TABLE" | "TAKEOUT" | "DELIVERY")[];
+            prefix: string;
+            /** @enum {string} */
+            folioFormat: "CLIENT" | "UUID";
+            requireTable: boolean;
+            requireCustomer: boolean;
+            allowAfterServed: boolean;
+            cancelReasonRequired: boolean;
+        };
+        Payments: {
+            methods: {
+                [key: string]: "CASH" | "SIMULATED";
+            };
+            partial: boolean;
+            split: boolean;
+            discountLimit: number;
+        };
+        Receipt: {
+            header: string;
+            footer: string;
+            taxBreakdown: boolean;
+            showSuggestedTips: boolean;
+            /** Format: int32 */
+            paperMm: number;
+        };
+        Regional: {
+            currency: string;
+            symbol: string;
+            /** @enum {string} */
+            symbolPosition: "BEFORE" | "AFTER";
+            groupSeparator: string;
+            decimalSeparator: string;
+            /** Format: int32 */
+            decimals: number;
+            language: string;
+        };
+        Snapshot: {
+            /** Format: int64 */
+            version?: number;
+            settings?: components["schemas"]["StorePreferences"];
+        };
+        StorePreferences: {
+            general: components["schemas"]["General"];
+            regional: components["schemas"]["Regional"];
+            billing: components["schemas"]["Billing"];
+            payments: components["schemas"]["Payments"];
+            orders: components["schemas"]["Orders"];
+            kitchen: components["schemas"]["Kitchen"];
+            tables: components["schemas"]["Tables"];
+            inventory: components["schemas"]["Inventory"];
+            cash: components["schemas"]["Cash"];
+            receipt: components["schemas"]["Receipt"];
+            hours: components["schemas"]["Hours"];
+        };
+        Tables: {
+            enabled: boolean;
+            releaseOnPayment: boolean;
+            /** Format: int32 */
+            occupancyMinutes: number;
+        };
+        Tax: {
+            name: string;
+            rate: number;
+            active: boolean;
+        };
         ApiResponseLayoutResponse: {
             success?: boolean;
             message?: string;
@@ -1110,6 +1313,9 @@ export interface components {
         OrderTransitionRequest: {
             /** @enum {string} */
             status: "OPEN" | "DRAFT" | "CONFIRMED" | "PREPARING" | "READY" | "SERVED" | "PAID" | "CANCELLED";
+        };
+        CancelRequest: {
+            reason?: string;
         };
         ApiError: {
             success?: boolean;
@@ -1163,6 +1369,23 @@ export interface components {
             /** @enum {string} */
             status?: "FREE" | "OCCUPIED" | "OUT_OF_SERVICE";
         };
+        Format: {
+            businessName?: string;
+            timeZone?: string;
+            /** @enum {string} */
+            dateStyle?: "SHORT" | "MEDIUM" | "LONG";
+            /** @enum {string} */
+            timeStyle?: "H12" | "H24";
+            regional?: components["schemas"]["Regional"];
+            receipt?: components["schemas"]["Receipt"];
+            suggestedTips?: number[];
+            tipRequired?: boolean;
+            methods?: {
+                [key: string]: "CASH" | "SIMULATED";
+            };
+            partial?: boolean;
+            orderTypes?: ("TABLE" | "TAKEOUT" | "DELIVERY")[];
+        };
         FilterRoleRequest: {
             /** Format: int64 */
             id?: number;
@@ -1215,6 +1438,8 @@ export interface components {
         };
         OrderStatusChange: {
             /** Format: int64 */
+            storeId?: number;
+            /** Format: int64 */
             id?: number;
             /** Format: int64 */
             orderId?: number;
@@ -1239,6 +1464,15 @@ export interface components {
             pending?: number;
             balance?: number;
             tip?: number;
+            /** Format: int32 */
+            decimals?: number;
+            serviceCharge?: number;
+            taxes?: components["schemas"]["TaxLine"][];
+        };
+        TaxLine: {
+            name?: string;
+            rate?: number;
+            amount?: number;
         };
         FilterOrderItemRequest: {
             /** Format: int64 */
@@ -1346,6 +1580,34 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["UserResponse"];
+                };
+            };
+        };
+    };
+    update: {
+        parameters: {
+            query: {
+                version: number;
+            };
+            header?: never;
+            path: {
+                section: "general" | "regional" | "billing" | "payments" | "orders" | "kitchen" | "tables" | "inventory" | "cash" | "receipt" | "hours";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["JsonNode"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Snapshot"];
                 };
             };
         };
@@ -1813,9 +2075,9 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody: {
+        requestBody?: {
             content: {
-                "application/json": components["schemas"]["OperationReasonRequest"];
+                "application/json": components["schemas"]["CancelRequest"];
             };
         };
         responses: {
@@ -2304,6 +2566,46 @@ export interface operations {
                 };
                 content: {
                     "*/*": number;
+                };
+            };
+        };
+    };
+    settings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Snapshot"];
+                };
+            };
+        };
+    };
+    format: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Format"];
                 };
             };
         };

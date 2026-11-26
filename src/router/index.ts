@@ -11,6 +11,7 @@ declare module 'vue-router' {
     requiresAuth?: boolean
     permissions?: string[]
     adminOnly?: boolean
+    settingsAccess?: boolean
   }
 }
 
@@ -37,6 +38,7 @@ const router = createRouter({
         { path: 'admin/users', name: 'users', component: () => import('@/views/admin/UsersView.vue'), meta: { permissions: ['users:manage'] } },
         { path: 'admin/roles', name: 'roles', component: () => import('@/views/admin/RolesView.vue'), meta: { permissions: ['roles:manage'], adminOnly: true } },
         { path: 'admin/items', name: 'items', component: () => import('@/views/admin/ItemsView.vue'), meta: { permissions: ['items:view', 'items:manage'] } },
+        { path: 'admin/store-settings', name: 'store-settings', component: () => import('@/views/admin/StoreSettingsView.vue'), meta: { settingsAccess: true } },
         { path: 'forbidden', name: 'forbidden', component: () => import('@/views/ForbiddenView.vue') },
       ],
     },
@@ -59,11 +61,12 @@ router.beforeEach(async (to) => {
   if (to.name === 'login' && logged) {
     return { name: 'home' }
   }
-  if (to.meta.permissions && !auth.user?.role?.permissions) await auth.init()
+  if ((to.meta.permissions || to.meta.settingsAccess) && !auth.user?.role?.permissions) await auth.init()
   if (to.meta.requiresAuth && !auth.checkSession()) {
     return { name: 'login', query: { redirect: to.fullPath } }
   }
   if ((to.meta.adminOnly && auth.user?.role?.name !== 'admin') ||
+      (to.meta.settingsAccess && !auth.can('settings:view') && !auth.can('settings:manage')) ||
       to.meta.permissions?.some((permission) => !auth.can(permission))) {
     return { name: 'forbidden' }
   }

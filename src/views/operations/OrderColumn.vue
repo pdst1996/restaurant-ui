@@ -47,7 +47,7 @@ function next(order: OrderResponse): OrderStatus | undefined {
         <h3>{{ order.orderNumber }}</h3>
         <p>{{ order.togo ? t('ops.takeaway') : order.table?.tableName ?? t('ops.noTable') }} · {{ date(order.createdAt) }}</p>
         <p v-if="order.customer">{{ order.customer }}</p>
-        <p v-if="mode === 'cash'">{{ money(order.total) }}</p>
+        <p v-if="mode === 'cash'">{{ money(order.total, order.currency, order.decimals) }}</p>
         <ul v-if="mode === 'kitchen' && order.items?.length">
           <li v-for="line in order.items" :key="line.id">
             {{ line.quantity }} × {{ name(line.item?.displayName, line.item?.sku) }}

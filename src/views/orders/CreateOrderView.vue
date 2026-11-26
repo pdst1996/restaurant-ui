@@ -10,11 +10,15 @@ import Check from '@/components/Check.vue'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import RestaurantCheckbox from '@/components/RestaurantCheckbox.vue'
 import { useAuth } from '@/composables/useAuth'
+import { formatMoney, useStoreSettings } from '@/composables/useStoreSettings'
 import CreateOrderItemView from './CreateOrderItemView.vue'
 import ManageFloorplanView from '../floor/ManageFloorplanView.vue'
 
 const { user, can } = useAuth()
-const { t } = useI18n()
+const { t, locale } = useI18n()
+const store = useStoreSettings()
+const money = (amount: number) => formatMoney(amount, locale.value, store.format?.regional,
+  currentOrder.value?.currency, currentOrder.value?.decimals)
 
 const props = defineProps<{ orderToModify?: OrderResponse }>()
 const emit = defineEmits<{
@@ -626,8 +630,7 @@ function setTable(table: TableResponse) {
               </div>
               <div class="item-footer">
                 <div class="item-price">
-                  <span class="currency-symbol">$</span>
-                  {{ Utils.formatPrice(Utils.getOrderItemPrice(item)) }}
+                  {{ money(Utils.getOrderItemPrice(item)) }}
                 </div>
                 <el-button v-if="Utils.canRemoveOrderItem(item)" circle class="remove-item-button" :aria-label="t('orders.create.removeProduct')"
                   :disabled="isOrderBusy" @click.stop="removeItemFromOrder(item)">
