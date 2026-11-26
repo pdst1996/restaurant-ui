@@ -8,6 +8,7 @@ import { pinia } from '@/stores'
 import OperationState from '@/components/OperationState.vue'
 import CreateOrderView from '@/views/orders/CreateOrderView.vue'
 import OrderColumn from './OrderColumn.vue'
+import { useKitchenUpdates } from '@/composables/useKitchenUpdates'
 
 const props = defineProps<{ mode: 'kitchen' | 'waiter' | 'cash' }>()
 const auth = useAuthStore(pinia)
@@ -26,6 +27,7 @@ const historyOrder = ref<OrderResponse>()
 const { value: history, loading, error, load } = useQuery(() =>
   historyOrder.value?.id ? operations.history(historyOrder.value.id) : Promise.resolve([]))
 const reload = () => { refresh.value++ }
+useKitchenUpdates(reload, () => auth.can('orders:serve') || auth.can('orders:prepare') || auth.can('stations:manage'))
 
 function edit(order?: OrderResponse) {
   selected.value = order

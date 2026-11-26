@@ -92,13 +92,13 @@ const categoriesWithItems = computed(() =>
   ),
 )
 const orderQuantity = computed(() =>
-  (currentOrder.value?.items ?? []).reduce((total, item) => total + Number(item.quantity ?? 0), 0),
+  (currentOrder.value?.items ?? []).reduce((total, item) => total + (item.cancellationReason ? 0 : Number(item.quantity ?? 0)), 0),
 )
 const orderTotal = computed(
   () =>
-    currentOrder.value?.total !== undefined && currentOrder.value?.total > 0 ? currentOrder.value?.total :
+    currentOrder.value?.total !== undefined ? currentOrder.value?.total :
       (currentOrder.value?.items ?? []).reduce(
-        (total, item) => total + Number(item.unitPrice ?? 0) * Number(item.quantity ?? 0),
+        (total, item) => total + (item.cancellationReason ? 0 : Number(item.unitPrice ?? 0) * Number(item.quantity ?? 0)),
         0,
       )
 )
@@ -106,7 +106,7 @@ const quantityByItem = computed(() => {
   const quantities = new Map<number, number>()
   for (const orderItem of currentOrder.value?.items ?? []) {
     const itemId = orderItem.item?.id
-    if (itemId === undefined) continue
+    if (itemId === undefined || orderItem.cancellationReason) continue
     quantities.set(itemId, (quantities.get(itemId) ?? 0) + Number(orderItem.quantity ?? 0))
   }
   return quantities

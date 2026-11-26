@@ -12,6 +12,7 @@ declare module 'vue-router' {
     permissions?: string[]
     adminOnly?: boolean
     settingsAccess?: boolean
+    kitchenAccess?: boolean
   }
 }
 
@@ -32,13 +33,16 @@ const router = createRouter({
         { path: '', name: 'home', component: HomeView },
         { path: 'orders', name: 'orders', component: () => import('@/views/orders/OrderView.vue'), meta: { permissions: ['orders:view'] } },
         { path: 'pos/new', name: 'pos', component: () => import('@/views/orders/PosView.vue'), meta: { permissions: ['orders:create', 'orders:edit', 'items:view'] } },
-        { path: 'kitchen', name: 'kitchen', component: () => import('@/views/operations/OrderBoard.vue'), props: { mode: 'kitchen' }, meta: { permissions: ['orders:view', 'orders:prepare'] } },
+        { path: 'pos/order/:orderId(\\d+)', name: 'pos-add', component: () => import('@/views/orders/PosView.vue'), props: true, meta: { permissions: ['orders:view', 'orders:edit', 'orders:update_status', 'items:view'] } },
+        { path: 'kitchen', name: 'kitchen', component: () => import('@/views/operations/KitchenBoard.vue'), meta: { kitchenAccess: true } },
         { path: 'waiter', name: 'waiter', component: () => import('@/views/operations/OrderBoard.vue'), props: { mode: 'waiter' }, meta: { permissions: ['orders:view', 'orders:serve'] } },
+        { path: 'waiter/:id(\\d+)', name: 'order-tickets', component: () => import('@/views/operations/OrderKitchenView.vue'), props: true, meta: { permissions: ['orders:view', 'orders:serve'] } },
         { path: 'cash', name: 'cash', component: () => import('@/views/operations/OrderBoard.vue'), props: { mode: 'cash' }, meta: { permissions: ['orders:view', 'payments:view'] } },
         { path: 'cash/:id(\\d+)', name: 'checkout', component: () => import('@/views/operations/CheckoutView.vue'), props: true, meta: { permissions: ['orders:view', 'payments:view'] } },
         { path: 'admin/users', name: 'users', component: () => import('@/views/admin/UsersView.vue'), meta: { permissions: ['users:manage'] } },
         { path: 'admin/roles', name: 'roles', component: () => import('@/views/admin/RolesView.vue'), meta: { permissions: ['roles:manage'], adminOnly: true } },
         { path: 'admin/items', name: 'items', component: () => import('@/views/admin/ItemsView.vue'), meta: { permissions: ['items:view', 'items:manage'] } },
+        { path: 'admin/stations', name: 'stations', component: () => import('@/views/admin/StationsView.vue'), meta: { permissions: ['stations:manage'] } },
         { path: 'admin/store-settings', name: 'store-settings', component: () => import('@/views/admin/StoreSettingsView.vue'), meta: { settingsAccess: true } },
         { path: 'forbidden', name: 'forbidden', component: () => import('@/views/ForbiddenView.vue') },
       ],
@@ -62,12 +66,17 @@ router.beforeEach(async (to) => {
   if (to.name === 'login' && logged) {
     return { name: 'home' }
   }
-  if ((to.meta.permissions || to.meta.settingsAccess) && !auth.user?.role?.permissions) await auth.init()
+  if ((to.meta.permissions || to.meta.settingsAccess || to.meta.kitchenAccess) && !auth.user?.role?.permissions) await auth.init()
   if (to.meta.requiresAuth && !auth.checkSession()) {
     return { name: 'login', query: { redirect: to.fullPath } }
   }
+  if (to.name === 'orders' && auth.can('orders:prepare') && !['orders:serve', 'stations:manage',
+    'payments:view', 'orders:edit', 'orders:assign'].some((permission) => auth.can(permission))) {
+    return { name: 'kitchen' }
+  }
   if ((to.meta.adminOnly && auth.user?.role?.name !== 'admin') ||
       (to.meta.settingsAccess && !auth.can('settings:view') && !auth.can('settings:manage')) ||
+      (to.meta.kitchenAccess && !auth.can('orders:prepare') && !auth.can('stations:manage')) ||
       to.meta.permissions?.some((permission) => !auth.can(permission))) {
     return { name: 'forbidden' }
   }

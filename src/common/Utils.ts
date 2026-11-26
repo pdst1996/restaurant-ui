@@ -112,7 +112,7 @@ export default class Utils {
   public static canRemoveOrderItem(
     item: OrderItemResponse | undefined,
   ): item is OrderItemResponse & { id: number; status: 'PENDING' } {
-    return !!item?.id && item.status === 'PENDING'
+    return !!item?.id && item.status === 'PENDING' && !item.kitchenTicketId && !item.cancellationReason
   }
 
 }

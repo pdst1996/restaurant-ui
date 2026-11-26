@@ -4,6 +4,7 @@ import { onBeforeRouteLeave } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { itemPath, operations, type Balance } from '@/api/operations'
 import { posApi, type OrderType, type PosLine } from '@/api/pos'
+import { kitchenApi } from '@/api/kitchen'
 import type { CategoryResponse, ItemResponse, OrderResponse, TableResponse } from '@/api/types'
 import OperationState from '@/components/OperationState.vue'
 import { useOperations, useQuery } from '@/composables/useOperations'
@@ -13,10 +14,12 @@ import { useAuthStore } from '@/stores/auth'
 
 type Line = PosLine & { key: string }
 type Draft = { id: string; type: OrderType; tableId?: number; waiterId?: number; customer: string; notes: string; lines: Line[] }
+const props = defineProps<{ orderId?: string }>()
 const auth = useAuthStore(pinia)
 const { t, money, text, confirm, errorText } = useOperations()
 const store = useStoreSettings()
-const storageKey = computed(() => 'restaurant.pos.v1.' + auth.user?.id)
+const targetId = computed(() => props.orderId ? Number(props.orderId) : undefined)
+const storageKey = computed(() => 'restaurant.pos.v1.' + auth.user?.id + (targetId.value ? '.order.' + targetId.value : ''))
 const orderTypes = computed(() => store.format?.orderTypes ?? ['TABLE', 'TAKEOUT', 'DELIVERY'] as OrderType[])
 const newDraft = (): Draft => ({
   id: crypto.randomUUID(), type: orderTypes.value[0] ?? 'TABLE', waiterId: auth.user?.id, customer: '', notes: '', lines: [],
@@ -35,13 +38,23 @@ const categoryId = ref<number>()
 const saving = ref(false)
 const failure = ref('')
 const saved = ref<OrderResponse>()
+const reopenReason = ref('')
+const targetOrder = useQuery(() => targetId.value ? operations.order(targetId.value) : Promise.resolve(undefined))
+const reopening = computed(() => targetOrder.value.value?.status === 'PAID')
+const targetAllowed = computed(() => {
+  if (!targetId.value) return true
+  const target = targetOrder.value.value
+  return !!target && (auth.can('orders:assign') || auth.user?.id === target.user?.id)
+    && (target.status === 'PAID' ? auth.can('orders:reopen_paid') : target.status !== 'CANCELLED'
+      && (target.status !== 'SERVED' || store.format?.allowAfterServed))
+})
 const expandedLines = ref(new Set<string>())
 const catalog = useQuery(async () => {
   const [items, categories, waiters, tables] = await Promise.all([
     operations.list<ItemResponse>(itemPath),
     operations.list<CategoryResponse>('/category/categories'),
-    posApi.waiters(),
-    auth.can('floor:view') ? operations.list<TableResponse>('/table/tables', { status: 'FREE' }) : Promise.resolve([]),
+    targetId.value ? Promise.resolve([]) : posApi.waiters(),
+    !targetId.value && auth.can('floor:view') ? operations.list<TableResponse>('/table/tables', { status: 'FREE' }) : Promise.resolve([]),
   ])
   return { items, categories, waiters, tables }
 })
@@ -92,7 +105,7 @@ function scheduleQuote() {
   const identity = fingerprint.value
   timer = window.setTimeout(async () => {
     try {
-      const value = await posApi.quote(data)
+      const value = targetId.value ? await kitchenApi.quote(targetId.value, data) : await posApi.quote(data)
       if (version === quoteVersion) {
         quote.value = value
         quoteFingerprint.value = identity
@@ -119,8 +132,9 @@ watch(orderTypes, (types) => {
   if (!types.includes(draft.value.type) && types[0]) draft.value.type = types[0]
 })
 const valid = computed(() => !saving.value && !quoting.value && count.value > 0 && quoteFingerprint.value === fingerprint.value &&
-  (!store.format?.requireCustomer || !!draft.value.customer.trim()) &&
-  (draft.value.type !== 'TABLE' || !store.format?.requireTable || !!draft.value.tableId))
+  (targetId.value ? targetAllowed.value && (!reopening.value || !!reopenReason.value.trim()) :
+    (!store.format?.requireCustomer || !!draft.value.customer.trim()) &&
+    (draft.value.type !== 'TABLE' || !store.format?.requireTable || !!draft.value.tableId)))
 const canSend = computed(() => auth.can('orders:update_status') && auth.can('orders:edit'))
 const quoteMoney = (amount?: number) => amount == null ? '—' : money(amount, quote.value?.currency, quote.value?.decimals)
 
@@ -157,7 +171,8 @@ async function save(send: boolean) {
   saving.value = true
   failure.value = ''
   try {
-    const result = await posApi.save({
+    const result = targetId.value ? await kitchenApi.add(targetId.value, payload.value, quote.value?.total, reopenReason.value.trim())
+      : await posApi.save({
       draftId: draft.value.id, type: draft.value.type, waiterId: draft.value.waiterId,
       tableId: draft.value.type === 'TABLE' ? draft.value.tableId : undefined,
       customer: draft.value.customer.trim(), notes: draft.value.notes.trim(), send,
@@ -165,6 +180,7 @@ async function save(send: boolean) {
     })
     reset()
     saved.value = result
+    if (targetId.value) await targetOrder.load()
     ElMessage.success(t('ops.saved'))
   } catch (error) {
     failure.value = errorText(error)
@@ -174,16 +190,19 @@ async function save(send: boolean) {
   }
 }
 onBeforeRouteLeave(async () => !auth.isAuthenticated || !dirty.value || draftStored || await confirm(t('pos.discardPrompt')))
-onMounted(() => { void catalog.load(); void store.load() })
+onMounted(() => { void catalog.load(); void store.load(); if (targetId.value) void targetOrder.load() })
 onBeforeUnmount(() => { quoteVersion++; window.clearTimeout(timer) })
 </script>
 
 <template>
   <section class="ops-page pos">
     <header class="ops-toolbar pos-title">
-      <h1>{{ t('pos.title') }}</h1>
-      <RouterLink class="el-button" :to="{ name: 'orders' }">{{ t('menu.orders') }}</RouterLink>
+      <h1>{{ t(targetId ? (reopening ? 'kitchen.reopen' : 'kitchen.addItems') : 'pos.title') }}</h1>
+      <RouterLink v-if="targetId" class="el-button" :to="{ name: 'order-tickets', params: { id: targetId } }">{{ t('kitchen.orderTickets') }}</RouterLink>
+      <RouterLink v-else class="el-button" :to="{ name: 'orders' }">{{ t('menu.orders') }}</RouterLink>
     </header>
+    <p v-if="targetOrder.error.value" role="alert">{{ errorText(targetOrder.error.value) }}</p>
+    <p v-else-if="targetOrder.value.value && !targetAllowed && !saved" role="status">{{ t('kitchen.addUnavailable') }}</p>
     <div v-if="saved" class="saved" role="status">
       <span>{{ t('pos.savedOrder', { folio: saved.orderNumber }) }}</span>
       <RouterLink v-if="saved.id && auth.can('payments:view')" class="el-button"
@@ -205,7 +224,7 @@ onBeforeUnmount(() => { quoteVersion++; window.clearTimeout(timer) })
           <OperationState :loading="catalog.loading.value" :error="catalog.error.value" :empty="!filtered.length" @retry="catalog.load">
             <div class="products">
               <button v-for="item in filtered" :key="item.id" type="button" class="product"
-                :disabled="saving || !available(item)" @click="add(item)">
+                :disabled="saving || !available(item) || !targetAllowed" @click="add(item)">
                 <strong>{{ name(item) }}</strong>
                 <span>{{ money(item.price) }}</span>
                 <span class="count">{{ !available(item) ? t('pos.soldOut') : quantities.get(item.id ?? 0) || '' }}</span>
@@ -221,7 +240,7 @@ onBeforeUnmount(() => { quoteVersion++; window.clearTimeout(timer) })
           <button class="mobile-close" type="button" @click="mobileTicket = false">{{ t('pos.closeTicket') }}</button>
         </div>
         <div class="ticket-scroll">
-          <fieldset class="details" :disabled="saving">
+          <fieldset v-if="!targetId" class="details" :disabled="saving">
             <legend>{{ t('pos.details') }}</legend>
             <label>{{ t('pos.type') }}<select v-model="draft.type">
               <option v-for="type in orderTypes" :key="type" :value="type">{{ t('settings.options.' + type) }}</option>
@@ -237,6 +256,11 @@ onBeforeUnmount(() => { quoteVersion++; window.clearTimeout(timer) })
             </label>
             <label>{{ t('pos.customer') }}<input v-model="draft.customer" :required="store.format?.requireCustomer" maxlength="255" /></label>
             <label>{{ t('pos.orderNotes') }}<input v-model="draft.notes" maxlength="255" /></label>
+          </fieldset>
+          <fieldset v-else-if="targetOrder.value.value" class="details" :disabled="saving">
+            <legend>{{ targetOrder.value.value.orderNumber }}</legend>
+            <p>{{ t('kitchen.addHint') }}</p>
+            <label v-if="reopening">{{ t('ops.reason') }}<input v-model="reopenReason" maxlength="255" required /></label>
           </fieldset>
           <p v-if="!draft.lines.length">{{ t('pos.empty') }}</p>
           <article v-for="line in draft.lines" :key="line.key" class="line">
@@ -284,8 +308,8 @@ onBeforeUnmount(() => { quoteVersion++; window.clearTimeout(timer) })
           </div>
           <div class="actions">
             <button v-if="quoteError" type="button" :disabled="saving" @click="scheduleQuote">{{ t('pos.requote') }}</button>
-            <button type="button" :disabled="!valid" @click="save(false)">{{ t(store.format?.autoKitchen ? 'pos.saveAndSend' : 'ops.save') }}</button>
-            <button v-if="canSend && !store.format?.autoKitchen" class="primary" type="button" :disabled="!valid" @click="save(true)">{{ t('pos.send') }}</button>
+            <button type="button" :disabled="!valid" @click="save(false)">{{ t(targetId ? (reopening ? 'kitchen.confirmReopen' : 'kitchen.addItems') : store.format?.autoKitchen ? 'pos.saveAndSend' : 'ops.save') }}</button>
+            <button v-if="!targetId && canSend && !store.format?.autoKitchen" class="primary" type="button" :disabled="!valid" @click="save(true)">{{ t('pos.send') }}</button>
             <button type="button" :disabled="saving || !dirty" @click="discard">{{ t('pos.discard') }}</button>
           </div>
         </footer>

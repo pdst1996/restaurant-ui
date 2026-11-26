@@ -347,6 +347,10 @@ watch(createOrderModal, (open) => {
           <el-button v-if="canEdit(scope.row)" type="primary" round size="small" @click="editOrder(scope.row)">
             Modificar
           </el-button>
+          <el-button v-if="can('orders:serve') && scope.row.id && (can('orders:assign') || scope.row.user?.id === user?.id)"
+            round size="small" @click="router.push({ name: 'order-tickets', params: { id: scope.row.id } })">
+            {{ t('kitchen.orderTickets') }}
+          </el-button>
         </template>
       </el-table-column>
       <template #empty>No hay órdenes para mostrar.</template>

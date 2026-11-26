@@ -33,6 +33,7 @@ export type StoreFormat = {
   requireTable?: boolean
   requireCustomer?: boolean
   autoKitchen?: boolean
+  allowAfterServed?: boolean
 }
 export type StoreSettingsSnapshot = {
   version: number

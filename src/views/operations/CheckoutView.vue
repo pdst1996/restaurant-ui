@@ -167,7 +167,7 @@ function printReceipt() { window.print() }
             <p v-if="value.order.customer">{{ value.order.customer }}</p>
           </header>
           <ul class="receipt-lines">
-            <li v-for="line in value.order.items" :key="line.id">
+            <li v-for="line in value.order.items?.filter((item) => !item.cancellationReason)" :key="line.id">
               <span>{{ line.quantity }} × {{ lineName(line.item?.displayName, line.item?.sku) }}</span>
               <span>{{ money((line.quantity ?? 0) * (line.unitPrice ?? 0)) }}</span>
             </li>

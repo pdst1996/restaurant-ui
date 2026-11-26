@@ -25,13 +25,15 @@ const { t } = useI18n()
 
 const activeIndex = computed(() => route.path)
 const entries = computed(() => [
-    { path: '/orders', label: 'menu.orders', show: can('orders:view') },
+    { path: '/orders', label: 'menu.orders', show: can('orders:view') && (!can('orders:prepare') || can('orders:serve')
+        || can('stations:manage') || can('payments:view') || can('orders:edit') || can('orders:assign')) },
     { path: '/waiter', label: 'ops.waiter', show: can('orders:view') && can('orders:serve') },
-    { path: '/kitchen', label: 'ops.kitchen', show: can('orders:view') && can('orders:prepare') },
+    { path: '/kitchen', label: 'ops.kitchen', show: can('orders:prepare') || can('stations:manage') },
     { path: '/cash', label: 'ops.cash', show: can('orders:view') && can('payments:view') },
     { path: '/admin/users', label: 'ops.users', show: can('users:manage') },
     { path: '/admin/roles', label: 'ops.roles', show: can('roles:manage') && user.value?.role?.name === 'admin' },
     { path: '/admin/items', label: 'ops.items', show: can('items:manage') && can('items:view') },
+    { path: '/admin/stations', label: 'kitchen.stations', show: can('stations:manage') },
     { path: '/admin/store-settings', label: 'settings.title', show: can('settings:view') || can('settings:manage') },
 ].filter((entry) => entry.show))
 const mobileMenuOpen = ref(false)
@@ -59,7 +61,7 @@ function handleLogout() {
 
 <template>
     <el-header class="navbar">
-        <el-row class="navbar-content" :wrap="false">
+        <el-row class="navbar-content">
             <el-space class="brand" :size="10">
                 <el-avatar class="brand-mark" :size="38">PS</el-avatar>
                 <el-text class="brand-name" size="large">{{ t('app.name') }}</el-text>
@@ -144,6 +146,8 @@ function handleLogout() {
 }
 
 .navbar-content {
+    flex-wrap: nowrap;
+    align-items: center;
     gap: 28px;
     width: 100%;
     height: 100%;
@@ -170,6 +174,7 @@ function handleLogout() {
 
 .desktop-menu {
     flex: 1;
+    min-width: 0;
     gap: 6px;
     height: 100%;
     border-bottom: 0;

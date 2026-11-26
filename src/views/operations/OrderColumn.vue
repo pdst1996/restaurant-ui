@@ -34,7 +34,7 @@ function next(order: OrderResponse): OrderStatus | undefined {
     if (order.status === 'PREPARING') return 'READY'
   }
   if (props.mode === 'waiter' && order.user?.id === auth.user?.id &&
-      order.status === 'READY' && canTransition('orders:serve')) return 'SERVED'
+      order.status === 'READY' && !order.items?.some((item) => item.kitchenTicketId) && canTransition('orders:serve')) return 'SERVED'
 }
 </script>
 
@@ -68,6 +68,8 @@ function next(order: OrderResponse): OrderStatus | undefined {
             :to="{ name: 'checkout', params: { id: order.id } }">{{ t(order.status === 'PAID' ? 'ops.receipt' : 'ops.checkout') }}</RouterLink>
           <el-button v-if="mode === 'waiter' && auth.can('orders:edit')" size="small" :disabled="saving"
             @click="$emit('edit', order)">{{ t('ops.edit') }}</el-button>
+          <RouterLink v-if="order.id && (mode === 'waiter' || (mode === 'cash' && auth.can('orders:reopen_paid') && auth.can('orders:serve')))"
+            :to="{ name: 'order-tickets', params: { id: order.id } }" class="el-button el-button--small">{{ t('kitchen.orderTickets') }}</RouterLink>
           <el-button v-if="mode === 'waiter' && auth.can('orders:cancel')" size="small" type="danger" plain :disabled="saving"
             @click="$emit('cancel', order)">{{ t('ops.cancelOrder') }}</el-button>
           <el-button size="small" text @click="$emit('history', order)">{{ t('ops.history') }}</el-button>

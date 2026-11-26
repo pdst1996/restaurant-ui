@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import type { CategoryResponse, ItemAttributeResponse, ItemRequest, ItemResponse, ItemSizeResponse } from '@/api/types'
 import { operations, itemPath } from '@/api/operations'
+import { kitchenApi } from '@/api/kitchen'
 import { useOperations, useMutation, usePaged, useQuery } from '@/composables/useOperations'
 import OperationState from '@/components/OperationState.vue'
 import NlsInput from '@/components/NlsInput.vue'
@@ -16,21 +17,22 @@ const available = ref<boolean>()
 const { rows, page, size, total, loading, error, load } = usePaged<ItemResponse>(itemPath,
   () => ({ categoryId: categoryId.value, available: available.value, includeInactive: true }))
 const { value: catalogs, loading: catalogLoading, error: catalogError, load: loadCatalogs } = useQuery(async () => {
-  const [categories, sizes, attributes] = await Promise.all([
+  const [categories, sizes, attributes, stations] = await Promise.all([
     operations.list<CategoryResponse>('/category/categories'),
     operations.list<ItemSizeResponse>('/item-size/item-sizes'),
     operations.list<ItemAttributeResponse>('/item-attribute/item-attributes'),
+    kitchenApi.stations(),
   ])
-  return { categories, sizes, attributes }
+  return { categories, sizes, attributes, stations }
 })
 void loadCatalogs()
 const { saving, failure, run } = useMutation()
 const editing = ref<ItemResponse>()
 const dialog = ref<'item' | 'category' | 'size'>()
-type Form = Omit<ItemRequest, 'categoryId'> & { categoryId?: number }
+type Form = Omit<ItemRequest, 'categoryId'> & { categoryId?: number; stationId?: number }
 const blank = (): Form => ({
   sku: '', displayName: {}, descriptionTranslations: {}, price: 0, modifierGroups: [],
-  available: true, active: true, img: '', sizeIds: [], attributeIds: [],
+  available: true, active: true, img: '', sizeIds: [], attributeIds: [], stationId: 0,
 })
 const form = ref<Form>(blank())
 const category = ref<{ key: string; names: Translations }>({ key: '', names: {} })
@@ -59,6 +61,7 @@ function open(row?: ItemResponse) {
     modifierGroups: JSON.parse(JSON.stringify(row.modifierGroups ?? [])),
     categoryId: row.categoryId, available: row.available, active: row.active, img: row.img ?? '',
     sizeIds: ids(row.sizes), attributeIds: ids(row.availableAttributes), barcodes: row.barcodes,
+    stationId: row.stationId ?? 0,
   } : blank()
   validation.value = ''
   failure.value = ''
@@ -179,6 +182,13 @@ async function saveCatalog() {
           <el-form-item :label="t('ops.attributes')">
             <el-select v-model="form.attributeIds" multiple collapse-tags>
               <el-option v-for="attr in catalogs?.attributes" :key="attr.id" :label="label(attr.displayName, attr.attributeKey)" :value="attr.id!" />
+            </el-select>
+          </el-form-item>
+          <el-form-item :label="t('kitchen.station')">
+            <el-select v-model="form.stationId">
+              <el-option :value="0" :label="t('kitchen.defaultStation')" />
+              <el-option v-for="station in catalogs?.stations" :key="station.id" :value="station.id"
+                :disabled="!station.active" :label="label(station.name, station.code) + (station.active ? '' : ' · ' + t('ops.inactive'))" />
             </el-select>
           </el-form-item>
           <el-form-item :label="t('ops.active')"><el-switch v-model="form.active" /></el-form-item>

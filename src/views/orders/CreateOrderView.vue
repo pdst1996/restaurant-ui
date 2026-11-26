@@ -630,7 +630,7 @@ function setTable(table: TableResponse) {
               </div>
               <div class="item-footer">
                 <div class="item-price">
-                  {{ money(Utils.getOrderItemPrice(item)) }}
+                  {{ item.cancellationReason ? t('kitchen.cancelledLine', { reason: item.cancellationReason }) : money(Utils.getOrderItemPrice(item)) }}
                 </div>
                 <el-button v-if="Utils.canRemoveOrderItem(item)" circle class="remove-item-button" :aria-label="t('orders.create.removeProduct')"
                   :disabled="isOrderBusy" @click.stop="removeItemFromOrder(item)">

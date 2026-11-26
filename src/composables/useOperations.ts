@@ -21,11 +21,12 @@ export function useOperations() {
   }
   const text = (values?: Record<string, string>, fallback = '') =>
     localizedText(values, locale.value, store.format?.regional.language ?? 'es', fallback)
-  const reason = async (title: string) => {
+  const reason = async (title: string, maxLength = 500) => {
     try {
       const result = await ElMessageBox.prompt(t('ops.reason'), title, {
         confirmButtonText: t('ops.confirm'), cancelButtonText: t('common.cancel'),
-        inputValidator: (value) => !!value?.trim() && value.trim().length <= 500 || t('ops.reasonInvalid'),
+        inputValidator: (value) => !!value?.trim() && value.trim().length <= maxLength ||
+          (maxLength === 500 ? t('ops.reasonInvalid') : t('kitchen.reasonLimit', { n: maxLength })),
       })
       return result.value.trim()
     } catch {
