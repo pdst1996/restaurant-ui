@@ -3,7 +3,7 @@ import { BASE_URL } from '@/common/Constants'
 import { session } from '@/api/session'
 
 /** SSE carries invalidations only; authenticated REST remains the source of truth. */
-export function useKitchenUpdates(refresh: () => void, enabled = () => true) {
+export function useKitchenUpdates(refresh: () => void, enabled = () => true, endpoint = '/kitchen/events') {
   const abort = new AbortController()
   let connected = false
   let retry: number | undefined
@@ -17,7 +17,7 @@ export function useKitchenUpdates(refresh: () => void, enabled = () => true) {
     const token = session.get()
     if (!token || abort.signal.aborted || !enabled()) return
     try {
-      const response = await fetch(BASE_URL + '/kitchen/events', {
+      const response = await fetch(BASE_URL + endpoint, {
         signal: abort.signal, headers: { Authorization: 'Bearer ' + token, Accept: 'text/event-stream' },
         cache: 'no-store',
       })

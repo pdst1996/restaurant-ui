@@ -9,12 +9,13 @@ import type { CategoryResponse, ItemResponse, OrderResponse, TableResponse } fro
 import OperationState from '@/components/OperationState.vue'
 import { useOperations, useQuery } from '@/composables/useOperations'
 import { useStoreSettings } from '@/composables/useStoreSettings'
+import { useKitchenUpdates } from '@/composables/useKitchenUpdates'
 import { pinia } from '@/stores'
 import { useAuthStore } from '@/stores/auth'
 
 type Line = PosLine & { key: string }
 type Draft = { id: string; type: OrderType; tableId?: number; waiterId?: number; customer: string; notes: string; lines: Line[] }
-const props = defineProps<{ orderId?: string }>()
+const props = defineProps<{ orderId?: string; seedTable?: number }>()
 const auth = useAuthStore(pinia)
 const { t, money, text, confirm, errorText } = useOperations()
 const store = useStoreSettings()
@@ -32,6 +33,10 @@ function restore(): Draft {
   return newDraft()
 }
 const draft = ref(restore())
+if (props.seedTable && !targetId.value && orderTypes.value.includes('TABLE')) {
+  draft.value.type = 'TABLE'
+  draft.value.tableId = props.seedTable
+}
 const mobileTicket = ref(false)
 const search = ref('')
 const categoryId = ref<number>()
@@ -50,16 +55,20 @@ const targetAllowed = computed(() => {
 })
 const expandedLines = ref(new Set<string>())
 const catalog = useQuery(async () => {
-  const [items, categories, waiters, tables] = await Promise.all([
+  const [items, categories, waiters] = await Promise.all([
     operations.list<ItemResponse>(itemPath),
     operations.list<CategoryResponse>('/category/categories'),
     targetId.value ? Promise.resolve([]) : posApi.waiters(),
-    !targetId.value && auth.can('floor:view') ? operations.list<TableResponse>('/table/tables', { status: 'FREE' }) : Promise.resolve([]),
   ])
-  return { items, categories, waiters, tables }
+  return { items, categories, waiters }
 })
 const categories = computed(() => catalog.value.value?.categories ?? [])
-const tables = computed(() => catalog.value.value?.tables ?? [])
+const hasTableAccess = () => !targetId.value && (auth.can('tables:view') || auth.can('tables:manage') || auth.can('floor:view'))
+const freeTables = useQuery(() => hasTableAccess() ? operations.list<TableResponse>('/table/tables', { status: 'FREE' }) : Promise.resolve([]))
+const tables = computed(() => freeTables.value.value ?? [])
+const unavailableTable = computed(() => draft.value.type === 'TABLE' && draft.value.tableId != null &&
+  freeTables.value.value != null && !tables.value.some(table => table.id === draft.value.tableId))
+useKitchenUpdates(freeTables.load, () => !targetId.value && (auth.can('tables:view') || auth.can('tables:manage')), '/table-plan/events')
 const waiters = computed(() => catalog.value.value?.waiters ?? [])
 const itemById = computed(() => new Map(catalog.value.value?.items.map((item) => [item.id, item])))
 const name = (item?: ItemResponse) => text(item?.displayName, item?.sku ?? '—')
@@ -134,7 +143,7 @@ watch(orderTypes, (types) => {
 const valid = computed(() => !saving.value && !quoting.value && count.value > 0 && quoteFingerprint.value === fingerprint.value &&
   (targetId.value ? targetAllowed.value && (!reopening.value || !!reopenReason.value.trim()) :
     (!store.format?.requireCustomer || !!draft.value.customer.trim()) &&
-    (draft.value.type !== 'TABLE' || !store.format?.requireTable || !!draft.value.tableId)))
+    !unavailableTable.value && (draft.value.type !== 'TABLE' || !store.format?.requireTable || !!draft.value.tableId)))
 const canSend = computed(() => auth.can('orders:update_status') && auth.can('orders:edit'))
 const quoteMoney = (amount?: number) => amount == null ? '—' : money(amount, quote.value?.currency, quote.value?.decimals)
 
@@ -190,7 +199,7 @@ async function save(send: boolean) {
   }
 }
 onBeforeRouteLeave(async () => !auth.isAuthenticated || !dirty.value || draftStored || await confirm(t('pos.discardPrompt')))
-onMounted(() => { void catalog.load(); void store.load(); if (targetId.value) void targetOrder.load() })
+onMounted(() => { void catalog.load(); void store.load(); if (targetId.value) void targetOrder.load(); else void freeTables.load() })
 onBeforeUnmount(() => { quoteVersion++; window.clearTimeout(timer) })
 </script>
 
@@ -248,12 +257,17 @@ onBeforeUnmount(() => { quoteVersion++; window.clearTimeout(timer) })
             <label>{{ t('pos.waiter') }}<select v-model="draft.waiterId" :disabled="!auth.can('orders:assign')">
               <option v-for="waiter in waiters" :key="waiter.id" :value="waiter.id">{{ waiter.name }}</option>
             </select></label>
-            <label v-if="draft.type === 'TABLE' && store.format?.tablesEnabled !== false">{{ t('pos.table') }}
-              <select v-model="draft.tableId" :required="store.format?.requireTable">
-                <option :value="undefined">{{ t('pos.noTable') }}</option>
-                <option v-for="table in tables" :key="table.id" :value="table.id">{{ table.tableName }}</option>
-              </select>
-            </label>
+            <div v-if="draft.type === 'TABLE' && store.format?.tablesEnabled !== false">
+              <p>{{ t('tables.freeTables') }}</p>
+              <p v-if="unavailableTable" role="alert">{{ t('errorCodes.TABLE_UNAVAILABLE') }}</p>
+              <p v-if="freeTables.error.value" role="alert">{{ errorText(freeTables.error.value) }}</p>
+              <div class="table-picks" :aria-label="t('pos.table')">
+                <button v-if="!store.format?.requireTable" type="button" :aria-pressed="draft.tableId == null"
+                  @click="draft.tableId = undefined">{{ t('pos.noTable') }}</button>
+                <button v-for="seat in tables" :key="seat.id" type="button" :aria-pressed="draft.tableId === seat.id"
+                  @click="draft.tableId = seat.id">{{ seat.floor?.name }} · {{ seat.tableName }}</button>
+              </div>
+            </div>
             <label>{{ t('pos.customer') }}<input v-model="draft.customer" :required="store.format?.requireCustomer" maxlength="255" /></label>
             <label>{{ t('pos.orderNotes') }}<input v-model="draft.notes" maxlength="255" /></label>
           </fieldset>
@@ -341,6 +355,7 @@ onBeforeUnmount(() => { quoteVersion++; window.clearTimeout(timer) })
 .line { border-block-start: 1px solid var(--control-border); padding-block: .65rem; }
 .line-buttons output { min-width: 2rem; text-align: center; }
 .details, .options { min-width: 0; border: 0; padding: 0; margin-block: .4rem; }
+.table-picks { display: flex; flex-wrap: wrap; gap: .4rem; }
 .details label, .options label { display: flex; flex-direction: column; gap: .2rem; margin-block: .3rem; }
 .options .choice { flex-direction: row; align-items: center; min-height: 44px; }
 .ticket-total dl { display: grid; grid-template-columns: 1fr auto; gap: .1rem .4rem; margin: 0; }

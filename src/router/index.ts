@@ -13,6 +13,7 @@ declare module 'vue-router' {
     adminOnly?: boolean
     settingsAccess?: boolean
     kitchenAccess?: boolean
+    tablesAccess?: boolean
   }
 }
 
@@ -32,7 +33,8 @@ const router = createRouter({
       children: [
         { path: '', name: 'home', component: HomeView },
         { path: 'orders', name: 'orders', component: () => import('@/views/orders/OrderView.vue'), meta: { permissions: ['orders:view'] } },
-        { path: 'pos/new', name: 'pos', component: () => import('@/views/orders/PosView.vue'), meta: { permissions: ['orders:create', 'orders:edit', 'items:view'] } },
+        { path: 'pos/new', name: 'pos', component: () => import('@/views/orders/PosView.vue'), props: route => ({ seedTable: Number(route.query.table) || undefined }), meta: { permissions: ['orders:create', 'orders:edit', 'items:view'] } },
+        { path: 'tables', name: 'table-plan', component: () => import('@/views/operations/TablePlanView.vue'), meta: { tablesAccess: true } },
         { path: 'pos/order/:orderId(\\d+)', name: 'pos-add', component: () => import('@/views/orders/PosView.vue'), props: true, meta: { permissions: ['orders:view', 'orders:edit', 'orders:update_status', 'items:view'] } },
         { path: 'kitchen', name: 'kitchen', component: () => import('@/views/operations/KitchenBoard.vue'), meta: { kitchenAccess: true } },
         { path: 'waiter', name: 'waiter', component: () => import('@/views/operations/OrderBoard.vue'), props: { mode: 'waiter' }, meta: { permissions: ['orders:view', 'orders:serve'] } },
@@ -66,7 +68,7 @@ router.beforeEach(async (to) => {
   if (to.name === 'login' && logged) {
     return { name: 'home' }
   }
-  if ((to.meta.permissions || to.meta.settingsAccess || to.meta.kitchenAccess) && !auth.user?.role?.permissions) await auth.init()
+  if ((to.meta.permissions || to.meta.settingsAccess || to.meta.kitchenAccess || to.meta.tablesAccess) && !auth.user?.role?.permissions) await auth.init()
   if (to.meta.requiresAuth && !auth.checkSession()) {
     return { name: 'login', query: { redirect: to.fullPath } }
   }
@@ -77,6 +79,7 @@ router.beforeEach(async (to) => {
   if ((to.meta.adminOnly && auth.user?.role?.name !== 'admin') ||
       (to.meta.settingsAccess && !auth.can('settings:view') && !auth.can('settings:manage')) ||
       (to.meta.kitchenAccess && !auth.can('orders:prepare') && !auth.can('stations:manage')) ||
+      (to.meta.tablesAccess && !auth.can('tables:view') && !auth.can('tables:manage')) ||
       to.meta.permissions?.some((permission) => !auth.can(permission))) {
     return { name: 'forbidden' }
   }

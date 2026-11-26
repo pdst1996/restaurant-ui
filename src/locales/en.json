@@ -1,4 +1,18 @@
 {
+  "tables": {
+    "title": "Table plan", "zone": "Zone", "list": "List", "map": "Map",
+    "newZone": "New zone", "editZone": "Edit zone", "newTable": "New table",
+    "drag": "Edit positions", "disabled": "Table management is disabled.",
+    "capacityValue": "{n} guests", "overdue": "Occupied for longer than expected", "joined": "Joined table",
+    "setStatus": "Change status", "activate": "Activate", "destination": "Destination table",
+    "move": "Move tab", "join": "Join table", "name": "Name", "capacity": "Capacity",
+    "shape": "Shape", "rectangle": "Rectangular", "circle": "Circular", "x": "X position", "y": "Y position",
+    "width": "Map width", "height": "Map height", "deleteZone": "Delete zone",
+    "confirmZoneDelete": "Delete this zone?", "confirmAvailability": "Change this table's availability?",
+    "freeTables": "Free tables",
+    "confirm": { "move": "Move the tab to this table and release the previous tables?", "join": "Add this table to the same tab?" },
+    "status": { "FREE": "Free", "OCCUPIED": "Occupied", "RESERVED": "Reserved", "CLEANING": "Needs cleaning", "OUT_OF_SERVICE": "Out of service" }
+  },
   "kitchen": {
     "all": "All",
     "station": "Station",
@@ -99,6 +113,15 @@
     "openMenu": "Open menu"
   },
   "errorCodes": {
+    "TABLE_UNAVAILABLE": "The table is no longer available. Choose another or open the existing tab.",
+    "TABLE_ORDER_NOT_SEATED": "The order is not seated.",
+    "TABLE_MANAGEMENT_DISABLED": "Table management is disabled.",
+    "TABLE_NAME_EXISTS": "A table with this name already exists.",
+    "TABLE_OCCUPIED": "This table's availability cannot be changed.",
+    "TABLE_OCCUPANCY_REQUIRES_ORDER": "A table must have an order to be occupied.",
+    "TABLE_ZONE_EXISTS": "A zone with this name already exists.",
+    "TABLE_ZONE_IN_USE": "Only empty zones can be deleted.",
+    "TABLE_ORDER_TYPE": "Only dine-in orders can occupy tables.",
     "STATION_CODE_EXISTS": "This station code already exists.",
     "STATION_CODE_FIXED": "The station code cannot change.",
     "STATION_DEFAULT_REQUIRED": "The default station must stay active.",

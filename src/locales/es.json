@@ -1,4 +1,18 @@
 {
+  "tables": {
+    "title": "Plano de mesas", "zone": "Zona", "list": "Lista", "map": "Plano",
+    "newZone": "Nueva zona", "editZone": "Editar zona", "newTable": "Nueva mesa",
+    "drag": "Editar posiciones", "disabled": "La gestión de mesas está desactivada.",
+    "capacityValue": "{n} personas", "overdue": "Ocupación prolongada", "joined": "Mesa unida",
+    "setStatus": "Cambiar estado", "activate": "Activar", "destination": "Mesa de destino",
+    "move": "Mover cuenta", "join": "Unir mesa", "name": "Nombre", "capacity": "Capacidad",
+    "shape": "Forma", "rectangle": "Rectangular", "circle": "Circular", "x": "Posición X", "y": "Posición Y",
+    "width": "Ancho del plano", "height": "Alto del plano", "deleteZone": "Eliminar zona",
+    "confirmZoneDelete": "¿Eliminar esta zona?", "confirmAvailability": "¿Cambiar la disponibilidad de esta mesa?",
+    "freeTables": "Mesas libres",
+    "confirm": { "move": "¿Mover la cuenta a esta mesa y liberar las anteriores?", "join": "¿Agregar esta mesa a la misma cuenta?" },
+    "status": { "FREE": "Libre", "OCCUPIED": "Ocupada", "RESERVED": "Reservada", "CLEANING": "Por limpiar", "OUT_OF_SERVICE": "Fuera de servicio" }
+  },
   "kitchen": {
     "all": "Todas",
     "station": "Estación",
@@ -99,6 +113,15 @@
     "openMenu": "Abrir menú"
   },
   "errorCodes": {
+    "TABLE_UNAVAILABLE": "La mesa ya no está disponible. Elige otra o abre la cuenta existente.",
+    "TABLE_ORDER_NOT_SEATED": "La orden aún no ocupa una mesa.",
+    "TABLE_MANAGEMENT_DISABLED": "La gestión de mesas está desactivada.",
+    "TABLE_NAME_EXISTS": "Ya existe una mesa con ese nombre.",
+    "TABLE_OCCUPIED": "No se puede cambiar la disponibilidad de esta mesa.",
+    "TABLE_OCCUPANCY_REQUIRES_ORDER": "Para ocupar una mesa se necesita una orden.",
+    "TABLE_ZONE_EXISTS": "Ya existe una zona con ese nombre.",
+    "TABLE_ZONE_IN_USE": "Solo se puede eliminar una zona vacía.",
+    "TABLE_ORDER_TYPE": "Solo las órdenes para comer en el local pueden ocupar mesas.",
     "STATION_CODE_EXISTS": "Ese código de estación ya existe.",
     "STATION_CODE_FIXED": "No se puede cambiar el código de la estación.",
     "STATION_DEFAULT_REQUIRED": "La estación por defecto debe seguir activa.",

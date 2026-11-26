@@ -28,6 +28,7 @@ const entries = computed(() => [
     { path: '/orders', label: 'menu.orders', show: can('orders:view') && (!can('orders:prepare') || can('orders:serve')
         || can('stations:manage') || can('payments:view') || can('orders:edit') || can('orders:assign')) },
     { path: '/waiter', label: 'ops.waiter', show: can('orders:view') && can('orders:serve') },
+    { path: '/tables', label: 'tables.title', show: can('tables:view') || can('tables:manage') },
     { path: '/kitchen', label: 'ops.kitchen', show: can('orders:prepare') || can('stations:manage') },
     { path: '/cash', label: 'ops.cash', show: can('orders:view') && can('payments:view') },
     { path: '/admin/users', label: 'ops.users', show: can('users:manage') },
