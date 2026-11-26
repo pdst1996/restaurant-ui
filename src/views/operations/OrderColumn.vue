@@ -20,14 +20,13 @@ defineEmits<{
   edit: [order: OrderResponse]
 }>()
 const auth = useAuthStore(pinia)
-const { t, locale, money, date } = useOperations()
+const { t, money, date, text } = useOperations()
 const waiterId = computed(() => props.mode === 'waiter' ? auth.user?.id : undefined)
 const { rows, page, size, total, loading, error, load } = usePaged<OrderResponse>(orderPath,
   () => ({ status: props.status, waiterId: waiterId.value, includeLegacyPending: props.status === 'OPEN' }), 8)
 watch(() => props.refresh, load)
 const canTransition = (permission: string) => auth.can('orders:update_status') && auth.can(permission)
-const name = (names?: Record<string, string>, fallback?: string) =>
-  names?.[locale.value] || names?.es || names?.en || fallback || '—'
+const name = (names?: Record<string, string>, fallback?: string) => text(names, fallback || '—')
 
 function next(order: OrderResponse): OrderStatus | undefined {
   if (props.mode === 'kitchen' && canTransition('orders:prepare')) {

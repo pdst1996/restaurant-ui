@@ -2,7 +2,9 @@ import { ref } from 'vue'
 import { FALLBACK_IMG, VAR_LOADING, VAR_LOADING_FC } from './Constants'
 import type { NlsMessage } from './types'
 import type { ApiError, ItemResponse, OrderItemResponse } from '../api/types'
-import { getLocale } from '@/locales'
+import i18n, { getLocale } from '@/locales'
+import { localizedText } from '@/locales/nls'
+import { useStoreSettings } from '@/composables/useStoreSettings'
 import { ElMessage, ElNotification, type MessageType, type NotificationType } from 'element-plus'
 
 const initialAppLoading = localStorage.getItem(VAR_LOADING) === 'false'
@@ -29,16 +31,19 @@ export function getAppLoadingFC(): boolean {
 }
 
 export default class Utils {
+  private static errorText(response: ApiError | undefined, fallback: string) {
+    const code = response?.error?.code ?? response?.errorCode
+    const key = 'errorCodes.' + code
+    if (code && i18n.global.te(key)) return i18n.global.t(key)
+    return response?.errorMessage?.[getLocale()] ?? response?.errorMessage?.default ?? fallback
+  }
 
   public static showMessage(
     messageType: MessageType,
     message: string,
     axiosDataResponse: ApiError | undefined,
   ): void {
-    const errorMessage = Utils.getNlsMessageString(
-      axiosDataResponse?.errorMessage,
-      message,
-    )
+    const errorMessage = Utils.errorText(axiosDataResponse, message)
     ElMessage({
       message: errorMessage,
       type: messageType,
@@ -51,10 +56,7 @@ export default class Utils {
     axiosDataResponse: ApiError | undefined,
     title: string | undefined,
   ): void {
-    const errorMessage = Utils.getNlsMessageString(
-      axiosDataResponse?.errorMessage,
-      message
-    )
+    const errorMessage = Utils.errorText(axiosDataResponse, message)
     const colorError: object = {
       color: [
         { color: '#c62828', percentage: 10 },
@@ -90,14 +92,7 @@ export default class Utils {
     nlsObject: NlsMessage | undefined,
     fallbackMessage: string
   ): string {
-    const locale = getLocale();
-    if (nlsObject !== undefined && nlsObject[locale] !== undefined) {
-      return nlsObject[locale];
-    } else if (nlsObject !== undefined && nlsObject.default !== undefined) {
-      return nlsObject.default;
-    }
-
-    return fallbackMessage;
+    return localizedText(nlsObject, getLocale(), useStoreSettings().format?.regional.language ?? 'es', fallbackMessage)
   }
 
   public static getItemImage(item: ItemResponse): string {

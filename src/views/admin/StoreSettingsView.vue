@@ -8,6 +8,8 @@ import { formatMoney, useStoreSettings } from '@/composables/useStoreSettings'
 import { useAuthStore } from '@/stores/auth'
 import { pinia } from '@/stores'
 import OperationState from '@/components/OperationState.vue'
+import NlsInput from '@/components/NlsInput.vue'
+import { cleanTranslations, type Translations } from '@/locales/nls'
 
 type Field = [name: string, kind?: string, options?: (string | number)[]]
 const fields: Record<StoreSection, Field[]> = {
@@ -50,6 +52,7 @@ const taxes = computed(() => draft.value?.billing.taxes as Taxes | undefined)
 const tips = computed(() => draft.value?.billing.suggestedTips as number[] | undefined)
 const hours = computed(() => draft.value?.hours.days as Hours | undefined)
 const methods = computed(() => draft.value?.payments.methods as Partial<Record<PaymentMethod, Provider>> | undefined)
+const methodLabels = computed(() => draft.value?.payments.labels as Partial<Record<PaymentMethod, Translations>> | undefined)
 const enabledTypes = computed(() => draft.value?.orders.types as string[] | undefined)
 const previewAmount = computed(() => {
   if (!draft.value) return ''
@@ -107,6 +110,15 @@ function methodChange(method: PaymentMethod, e: Event) {
   const value = (e.target as HTMLSelectElement).value as Provider | ''
   if (value) methods.value[method] = value
   else delete methods.value[method]
+}
+function methodLabelChange(method: PaymentMethod, value: Translations) {
+  if (!draft.value) return
+  const labels = methodLabels.value ?? {}
+  const clean = cleanTranslations(value)
+  // Keep in-progress text intact until saving.
+  if (Object.keys(clean).length) labels[method] = value
+  else delete labels[method]
+  draft.value.payments.labels = labels
 }
 function toggleType(type: string, checked: boolean) {
   if (!enabledTypes.value || !draft.value) return
@@ -189,6 +201,10 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', beforeUnload))
                   <option :value="method === 'CASH' ? 'CASH' : 'SIMULATED'">{{ t('settings.options.' + (method === 'CASH' ? 'CASH' : 'SIMULATED')) }}</option>
                 </select>
               </label>
+              <NlsInput v-for="method in paymentMethods" :key="'label-' + method" :value="methodLabels?.[method]"
+                :label="t('nls.paymentLabel', { method: t('ops.method.' + method) })"
+                :default-language="String(snapshot?.settings.regional.language ?? 'es')" :maxlength="80"
+                @change="methodLabelChange(method, $event)" />
             </template>
             <template v-if="section === 'orders' && enabledTypes">
               <h3 class="full">{{ t('settings.fields.types') }}</h3>

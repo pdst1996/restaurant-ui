@@ -95,7 +95,7 @@ function handleLogout() {
                 <loader />
             </el-space>
 
-            <el-button class="mobile-toggle" circle aria-label="Abrir menú" @click="mobileMenuOpen = true">
+            <el-button class="mobile-toggle" circle :aria-label="t('nls.openMenu')" @click="mobileMenuOpen = true">
                 <el-icon size="20">
                     <MenuIcon />
                 </el-icon>

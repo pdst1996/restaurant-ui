@@ -3,13 +3,15 @@ import { defineStore } from 'pinia'
 import { getExpiry, isExpired, session } from '@/api/session'
 import { authService } from '@/api/authService'
 import type { UserResponse } from '@/api/types'
-import { MAX_TIMEOUT } from '@/common/Constants'
+import { MAX_TIMEOUT, type Language } from '@/common/Constants'
 
 export const useAuthStore = defineStore('auth', () => {
   const token = ref<string | null>(session.get())
   const user = ref<UserResponse | null>(session.getUser())
   let timer: number | undefined
   let profileRequest: Promise<void> | undefined
+  let profileVersion = 0
+  const languageSaving = ref(false)
 
   const isAuthenticated = computed(() => !!token.value)
   const can = (permission: string) => user.value?.role?.permissions?.includes(permission) === true
@@ -50,10 +52,11 @@ export const useAuthStore = defineStore('auth', () => {
     scheduleExpiry()
     if (profileRequest) return profileRequest
     const current = token.value
+    const version = profileVersion
     profileRequest = (async () => {
       try {
         const response = await authService.me()
-        if (token.value === current && response?.success && response.data) {
+        if (token.value === current && profileVersion === version && response?.success && response.data) {
           user.value = response.data
           session.setUser(response.data)
         }
@@ -66,6 +69,22 @@ export const useAuthStore = defineStore('auth', () => {
     await profileRequest
   }
 
+  async function updateLanguage(language: Language) {
+    if (!token.value || languageSaving.value) return
+    const current = token.value
+    languageSaving.value = true
+    profileVersion++
+    try {
+      const response = await authService.language(language)
+      if (token.value === current && response?.success && response.data) {
+        user.value = response.data
+        session.setUser(response.data)
+      }
+    } finally {
+      languageSaving.value = false
+    }
+  }
+
   function syncToken(newToken: string | null) {
     token.value = newToken
     user.value = newToken ? session.getUser() : null
@@ -75,5 +94,5 @@ export const useAuthStore = defineStore('auth', () => {
 
   onScopeDispose(() => clearTimeout(timer))
 
-  return { token, user, isAuthenticated, can, login, logout, checkSession, init, syncToken }
+  return { token, user, isAuthenticated, can, login, logout, checkSession, init, syncToken, updateLanguage, languageSaving }
 })

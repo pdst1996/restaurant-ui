@@ -73,7 +73,7 @@ const filteredItems = computed(() =>
       Utils.getNlsMessageString(item.displayName, '')
         .toLowerCase()
         .includes(normalizedQuery.value) ||
-      (item.description ?? '').toLowerCase().includes(normalizedQuery.value),
+      Utils.getNlsMessageString(item.descriptionTranslations, item.description ?? '').toLowerCase().includes(normalizedQuery.value),
   ),
 )
 const itemsByCategory = computed(() => {
@@ -417,7 +417,7 @@ defineExpose({ removeItemFromOrder, refreshOrder })
                   {{ Utils.getNlsMessageString(item.displayName, '') }}
                 </div>
                 <div class="item-description">
-                  {{ item.description || ' ' }}
+                  {{ Utils.getNlsMessageString(item.descriptionTranslations, item.description || ' ') }}
                 </div>
               </div>
 
@@ -490,7 +490,7 @@ defineExpose({ removeItemFromOrder, refreshOrder })
                       {{ money(Utils.getItemPrice(selectedItem)) }}
                     </div>
                     <div class="details-item-description">
-                      {{ selectedItem.description || ' ' }}
+                      {{ Utils.getNlsMessageString(selectedItem.descriptionTranslations, selectedItem.description || ' ') }}
                     </div>
                   </el-col>
                   <el-col :span="16">

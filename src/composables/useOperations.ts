@@ -5,17 +5,22 @@ import { useI18n } from 'vue-i18n'
 import type { ApiError } from '@/api/types'
 import { operations, type Query } from '@/api/operations'
 import { formatDate, formatMoney, useStoreSettings } from './useStoreSettings'
+import { localizedText } from '@/locales/nls'
 
 export function useOperations() {
-  const { t, locale } = useI18n()
+  const { t, te, locale } = useI18n()
   const store = useStoreSettings()
   const money = (value?: number | null, currency?: string, decimals?: number) =>
     formatMoney(value ?? 0, locale.value, store.format?.regional, currency, decimals)
   const date = (value?: string | null) => value ? formatDate(value, locale.value, store.format) : '—'
   const errorText = (error: unknown) => {
     const body = isAxiosError<ApiError>(error) ? error.response?.data : undefined
-    return body?.errorMessage?.[locale.value] || body?.message || t('errors.apiError')
+    const code = body?.error?.code ?? body?.errorCode
+    const key = 'errorCodes.' + code
+    return code && te(key) ? t(key) : body?.errorMessage?.[locale.value] || body?.errorMessage?.es || t('errors.apiError')
   }
+  const text = (values?: Record<string, string>, fallback = '') =>
+    localizedText(values, locale.value, store.format?.regional.language ?? 'es', fallback)
   const reason = async (title: string) => {
     try {
       const result = await ElMessageBox.prompt(t('ops.reason'), title, {
@@ -37,7 +42,7 @@ export function useOperations() {
       return false
     }
   }
-  return { t, locale, money, date, errorText, reason, confirm }
+  return { t, locale, money, date, errorText, reason, confirm, text }
 }
 
 export function useQuery<T>(fetch: () => Promise<T>) {

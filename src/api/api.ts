@@ -68,6 +68,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/me/language": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["language"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/item/items/{id}": {
         parameters: {
             query?: never;
@@ -773,6 +789,7 @@ export interface components {
             displayName?: {
                 [key: string]: string;
             };
+            name?: string;
         };
         CategoryRequest: {
             categoryKey: string;
@@ -787,6 +804,7 @@ export interface components {
             displayName?: {
                 [key: string]: string;
             };
+            name?: string;
         };
         FloorRequest: {
             name: string;
@@ -857,6 +875,7 @@ export interface components {
             round?: boolean;
             fill?: string;
             stroke?: string;
+            name?: string;
         };
         ElementTypeRequest: {
             type: string;
@@ -944,6 +963,7 @@ export interface components {
             displayName?: {
                 [key: string]: string;
             };
+            name?: string;
         };
         ItemRequest: {
             sku: string;
@@ -962,6 +982,9 @@ export interface components {
             attributeIds?: number[];
             sizeIds?: number[];
             active?: boolean;
+            descriptionTranslations?: {
+                [key: string]: string;
+            };
         };
         ItemResponse: {
             /** Format: int64 */
@@ -982,6 +1005,10 @@ export interface components {
             availableAttributes?: components["schemas"]["ItemAttributeResponse"][];
             sizes?: components["schemas"]["ItemSizeResponse"][];
             active?: boolean;
+            descriptionTranslations?: {
+                [key: string]: string;
+            };
+            name?: string;
         };
         ItemSizeResponse: {
             /** Format: int64 */
@@ -990,6 +1017,7 @@ export interface components {
             displayName?: {
                 [key: string]: string;
             };
+            name?: string;
         };
         ItemSizeRequest: {
             sizeKey: string;
@@ -1114,6 +1142,7 @@ export interface components {
             fullName?: string;
             role?: components["schemas"]["RoleResponse"];
             active?: boolean;
+            language?: string;
         };
         PaymentRequest: {
             /** Format: int64 */
@@ -1154,13 +1183,13 @@ export interface components {
         };
         JsonNode: {
             container?: boolean;
+            valueNode?: boolean;
+            missingNode?: boolean;
+            object?: boolean;
             /** @enum {string} */
             nodeType?: "ARRAY" | "BINARY" | "BOOLEAN" | "MISSING" | "NULL" | "NUMBER" | "OBJECT" | "POJO" | "STRING";
             string?: boolean;
             integralNumber?: boolean;
-            missingNode?: boolean;
-            valueNode?: boolean;
-            object?: boolean;
             pojo?: boolean;
             floatingPointNumber?: boolean;
             short?: boolean;
@@ -1251,6 +1280,11 @@ export interface components {
             partial: boolean;
             split: boolean;
             discountLimit: number;
+            labels?: {
+                [key: string]: {
+                    [key: string]: string;
+                };
+            };
         };
         Receipt: {
             header: string;
@@ -1300,6 +1334,16 @@ export interface components {
             rate: number;
             active: boolean;
         };
+        LanguageRequest: {
+            language?: string;
+        };
+        ApiResponseUserResponse: {
+            success?: boolean;
+            message?: string;
+            data?: components["schemas"]["UserResponse"];
+            /** Format: date-time */
+            timestamp?: string;
+        };
         ApiResponseLayoutResponse: {
             success?: boolean;
             message?: string;
@@ -1332,6 +1376,10 @@ export interface components {
             /** Format: date-time */
             timestamp?: string;
             stackTrace?: unknown;
+            error?: components["schemas"]["ErrorCode"];
+        };
+        ErrorCode: {
+            code?: string;
         };
         LoginRequest: {
             user: string;
@@ -1385,6 +1433,11 @@ export interface components {
             };
             partial?: boolean;
             orderTypes?: ("TABLE" | "TAKEOUT" | "DELIVERY")[];
+            methodLabels?: {
+                [key: string]: {
+                    [key: string]: string;
+                };
+            };
         };
         FilterRoleRequest: {
             /** Format: int64 */
@@ -1489,13 +1542,6 @@ export interface components {
             fromDate?: string;
             /** Format: date-time */
             toDate?: string;
-        };
-        ApiResponseUserResponse: {
-            success?: boolean;
-            message?: string;
-            data?: components["schemas"]["UserResponse"];
-            /** Format: date-time */
-            timestamp?: string;
         };
         FilterItemRequest: {
             /** Format: int64 */
@@ -1660,6 +1706,30 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["OrderResponse"];
+                };
+            };
+        };
+    };
+    language: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LanguageRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseUserResponse"];
                 };
             };
         };

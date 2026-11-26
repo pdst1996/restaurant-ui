@@ -1,11 +1,16 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import type { CategoryResponse, ItemAttributeResponse, ItemRequest, ItemResponse, ItemSizeResponse } from '@/api/types'
 import { operations, itemPath } from '@/api/operations'
 import { useOperations, useMutation, usePaged, useQuery } from '@/composables/useOperations'
 import OperationState from '@/components/OperationState.vue'
+import NlsInput from '@/components/NlsInput.vue'
+import { cleanTranslations, localizedText, type Translations } from '@/locales/nls'
+import { useStoreSettings } from '@/composables/useStoreSettings'
 
 const { t, locale, money, confirm } = useOperations()
+const store = useStoreSettings()
+const defaultLanguage = computed(() => store.format?.regional.language ?? 'es')
 const categoryId = ref<number>()
 const available = ref<boolean>()
 const { rows, page, size, total, loading, error, load } = usePaged<ItemResponse>(itemPath,
@@ -22,16 +27,16 @@ void loadCatalogs()
 const { saving, failure, run } = useMutation()
 const editing = ref<ItemResponse>()
 const dialog = ref<'item' | 'category' | 'size'>()
-type Form = Omit<ItemRequest, 'categoryId'> & { categoryId?: number; es: string; en: string }
+type Form = Omit<ItemRequest, 'categoryId'> & { categoryId?: number }
 const blank = (): Form => ({
-  sku: '', es: '', en: '', displayName: {}, description: '', price: 0,
+  sku: '', displayName: {}, descriptionTranslations: {}, price: 0,
   available: true, active: true, img: '', sizeIds: [], attributeIds: [],
 })
 const form = ref<Form>(blank())
-const category = ref({ key: '', es: '', en: '' })
+const category = ref<{ key: string; names: Translations }>({ key: '', names: {} })
 const validation = ref('')
 function dialogVisibility(shown: boolean) { if (!shown) dialog.value = undefined }
-const label = (names?: Record<string, string>, fallback = '') => names?.[locale.value] || names?.es || names?.en || fallback
+const label = (names?: Translations, fallback = '') => localizedText(names, locale.value, defaultLanguage.value, fallback)
 const categoryLabel = (id?: number) => {
   const entry = catalogs.value?.categories.find((c) => c.id === id)
   return label(entry?.displayName, entry?.categoryKey)
@@ -41,8 +46,8 @@ const ids = (rows?: Array<{ id?: number }>) => (rows ?? []).flatMap((row) => row
 function open(row?: ItemResponse) {
   editing.value = row
   form.value = row ? {
-    sku: row.sku ?? '', es: row.displayName?.es ?? '', en: row.displayName?.en ?? '',
-    displayName: row.displayName ?? {}, description: row.description ?? '', price: row.price ?? 0,
+    sku: row.sku ?? '', displayName: row.displayName ?? {}, price: row.price ?? 0,
+    descriptionTranslations: row.descriptionTranslations ?? (row.description ? { es: row.description } : {}),
     categoryId: row.categoryId, available: row.available, active: row.active, img: row.img ?? '',
     sizeIds: ids(row.sizes), attributeIds: ids(row.availableAttributes), barcodes: row.barcodes,
   } : blank()
@@ -52,16 +57,19 @@ function open(row?: ItemResponse) {
 }
 
 function openCatalog(kind: 'category' | 'size') {
-  category.value = { key: '', es: '', en: '' }
+  category.value = { key: '', names: {} }
   validation.value = ''
   failure.value = ''
   dialog.value = kind
 }
 
 async function submit() {
-  const { es, en, sku, categoryId, img, description, price, ...fields } = form.value
+  const { displayName, descriptionTranslations, sku, categoryId, img, price, ...fields } = form.value
+  const names = cleanTranslations(displayName)
+  const descriptions = cleanTranslations(descriptionTranslations)
   validation.value = ''
-  if (!sku.trim() || !es.trim() || !en.trim() || !categoryId || !fields.sizeIds?.length ||
+  if (!sku.trim() || !names[defaultLanguage.value] ||
+      (Object.keys(descriptions).length && !descriptions[defaultLanguage.value]) || !categoryId || !fields.sizeIds?.length ||
       typeof price !== 'number' || !Number.isFinite(price) || price < 0 ||
       (img?.trim() && !/^(https?:\/\/\S+|\/?[a-z0-9_][a-z0-9_./%?&=+#-]*)$/i.test(img.trim()))) {
     validation.value = t('ops.invalidItem')
@@ -69,8 +77,8 @@ async function submit() {
   }
   if (editing.value?.active && !fields.active && !await confirm(t('ops.confirmItemDeactivate'))) return
   const body: ItemRequest = {
-    ...fields, categoryId, price, sku: sku.trim(), img: img?.trim(), description: description?.trim(),
-    displayName: { ...fields.displayName, es: es.trim(), en: en.trim() },
+    ...fields, categoryId, price, sku: sku.trim(), img: img?.trim(), descriptionTranslations: descriptions,
+    displayName: names,
   }
   const result = await run(() => operations.saveItem(body, editing.value?.id))
   if (result) {
@@ -80,13 +88,13 @@ async function submit() {
 }
 
 async function saveCatalog() {
-  const { key, es, en } = category.value
+  const { key } = category.value
+  const names = cleanTranslations(category.value.names)
   validation.value = ''
-  if (!key.trim() || !es.trim() || !en.trim()) {
+  if (!key.trim() || !names[defaultLanguage.value]) {
     validation.value = t('ops.invalidCategory')
     return
   }
-  const names = { es: es.trim(), en: en.trim() }
   const result = await run<CategoryResponse | ItemSizeResponse>(() => dialog.value === 'size'
     ? operations.createSize({ sizeKey: key.trim(), displayName: names })
     : operations.createCategory({ categoryKey: key.trim(), displayName: names }))
@@ -147,8 +155,7 @@ async function saveCatalog() {
               <el-option v-for="c in catalogs?.categories" :key="c.id" :label="label(c.displayName, c.categoryKey)" :value="c.id!" />
             </el-select>
           </el-form-item>
-          <el-form-item :label="t('ops.nameEs')" required><el-input v-model="form.es" maxlength="255" /></el-form-item>
-          <el-form-item :label="t('ops.nameEn')" required><el-input v-model="form.en" maxlength="255" /></el-form-item>
+          <NlsInput v-model="form.displayName" :label="t('ops.name')" :default-language="defaultLanguage" :disabled="saving" required />
           <el-form-item :label="t('ops.price')" required><el-input-number v-model="form.price" :min="0" :max="9999999999.99" :precision="2" :step="1" /></el-form-item>
           <el-form-item :label="t('ops.image')"><el-input v-model="form.img" maxlength="2048" placeholder="https://…" /></el-form-item>
           <el-form-item :label="t('ops.sizes')" required>
@@ -164,7 +171,8 @@ async function saveCatalog() {
           <el-form-item :label="t('ops.active')"><el-switch v-model="form.active" /></el-form-item>
           <el-form-item :label="t('ops.available')"><el-switch v-model="form.available" /></el-form-item>
         </div>
-        <el-form-item :label="t('ops.description')"><el-input v-model="form.description" type="textarea" maxlength="255" /></el-form-item>
+        <NlsInput v-model="form.descriptionTranslations" :label="t('ops.description')"
+          :default-language="defaultLanguage" mode="textarea" :disabled="saving" />
         <div class="ops-actions">
           <el-button @click="dialog = undefined">{{ t('common.cancel') }}</el-button>
           <el-button type="primary" native-type="submit" :loading="saving">{{ t('ops.save') }}</el-button>
@@ -172,8 +180,7 @@ async function saveCatalog() {
       </el-form>
       <el-form v-else-if="dialog" label-position="top" :disabled="saving" @submit.prevent="saveCatalog">
         <el-form-item :label="t(dialog === 'category' ? 'ops.categoryKey' : 'ops.sizeKey')" required><el-input v-model="category.key" maxlength="255" /></el-form-item>
-        <el-form-item :label="t('ops.nameEs')" required><el-input v-model="category.es" maxlength="255" /></el-form-item>
-        <el-form-item :label="t('ops.nameEn')" required><el-input v-model="category.en" maxlength="255" /></el-form-item>
+        <NlsInput v-model="category.names" :label="t('ops.name')" :default-language="defaultLanguage" :disabled="saving" required />
         <div class="ops-actions">
           <el-button @click="dialog = undefined">{{ t('common.cancel') }}</el-button>
           <el-button type="primary" native-type="submit" :loading="saving">{{ t('ops.save') }}</el-button>

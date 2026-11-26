@@ -1,4 +1,23 @@
 {
+  "nls": {
+    "language": "Idioma",
+    "complete": "Con traducción",
+    "missing": "Sin traducción",
+    "defaultRequired": "Completa la traducción en {language}.",
+    "languageFailed": "No se pudo guardar el idioma del perfil.",
+    "paymentLabel": "Nombre de {method}",
+    "openMenu": "Abrir menú"
+  },
+  "errorCodes": {
+    "UNSUPPORTED_LANGUAGE": "Selecciona un idioma disponible.",
+    "INVALID_TRANSLATION": "Completa la traducción en el idioma de la tienda.",
+    "INVALID_STORE_SETTINGS": "Revisa los valores de configuración.",
+    "SETTINGS_VERSION_CONFLICT": "Otra persona guardó cambios. Recarga la configuración.",
+    "PAYMENT_METHOD_DISABLED": "Este método de pago está deshabilitado.",
+    "PARTIAL_PAYMENT_DISABLED": "El pago debe cubrir el saldo disponible.",
+    "SPLIT_PAYMENT_DISABLED": "Este pedido solo admite un método de pago.",
+    "TIP_REQUIRED": "La tienda requiere una propina."
+  },
   "settings": {
     "title": "Configuración de tienda",
     "section": "Sección",
@@ -181,7 +200,7 @@
     "sizes": "Presentaciones",
     "attributes": "Atributos",
     "invalidItem": "Completa SKU, nombres, categoría, precio y al menos una presentación. Si incluyes imagen, usa una URL válida.",
-    "invalidCategory": "Completa la clave y ambos nombres de la categoría.",
+    "invalidCategory": "Completa la clave y el nombre en el idioma de la tienda.",
     "confirmItemDeactivate": "¿Desactivar el producto? Ya no aparecerá en el menú de pedidos.",
     "newOrder": "Nueva orden",
     "leaveFloorEdit": "Salir de edición",

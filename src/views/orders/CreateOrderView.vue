@@ -620,7 +620,7 @@ function setTable(table: TableResponse) {
                   {{ Utils.getNlsMessageString(item.item?.displayName, '') }}
                 </div>
                 <div class="item-description">
-                  {{ item.item?.description || ' ' }}
+                  {{ Utils.getNlsMessageString(item.item?.descriptionTranslations, item.item?.description || ' ') }}
                 </div>
                 <div class="item-attributes">
                   <div v-for="attr in item?.attributes" :key="attr.id">

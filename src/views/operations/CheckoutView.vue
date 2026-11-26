@@ -12,7 +12,7 @@ import type { PaymentMethod } from '@/api/storeSettings'
 
 const props = defineProps<{ id: string }>()
 const auth = useAuthStore(pinia)
-const { t, locale, date, money: baseMoney, reason, confirm, errorText } = useOperations()
+const { t, locale, date, money: baseMoney, reason, confirm, errorText, text } = useOperations()
 const store = useStoreSettings()
 const orderId = computed(() => Number(props.id))
 const { value, loading, error, load } = useQuery(async () => {
@@ -75,7 +75,10 @@ const canClose = computed(() => auth.can('orders:complete') && value.value?.orde
     value.value.balance.balance === 0 && !value.value.balance.pending && !!value.value.order.items?.length && !attempt.value)
 
 function lineName(names?: Record<string, string>, fallback?: string) {
-  return names?.[locale.value] || names?.es || names?.en || fallback || '—'
+  return text(names, fallback || '—')
+}
+function methodName(method?: PaymentMethod) {
+  return method ? text(store.format?.methodLabels?.[method], t('ops.method.' + method)) : '—'
 }
 
 function clearAttempt(transaction: Attempt) {
@@ -199,7 +202,7 @@ function printReceipt() { window.print() }
           <section v-if="closed" class="print-payments">
             <h3>{{ t('ops.payments') }}</h3>
             <p v-for="payment in value.order.payments?.filter(p => p.status === 'COMPLETED')" :key="payment.id">
-              {{ t('ops.method.' + payment.method) }} · {{ money(payment.amount) }}
+              {{ methodName(payment.method) }} · {{ money(payment.amount) }}
               <span v-if="payment.tip"> + {{ money(payment.tip) }} {{ t('ops.tips') }}</span>
               <span v-if="payment.change != null"> · {{ t('ops.change') }}: {{ money(payment.change) }}</span>
             </p>
@@ -228,7 +231,7 @@ function printReceipt() { window.print() }
                 </el-form-item>
                 <el-form-item :label="t('ops.paymentMethod')" required>
                   <el-select v-model="method">
-                    <el-option v-for="option in methods" :key="option" :label="t('ops.method.' + option)" :value="option" />
+                    <el-option v-for="option in methods" :key="option" :label="methodName(option)" :value="option" />
                   </el-select>
                 </el-form-item>
                 <el-form-item v-if="method === 'CASH'" :label="t('ops.cashReceived')" required>
@@ -250,7 +253,7 @@ function printReceipt() { window.print() }
           <el-empty v-if="!value.order.payments?.length" :description="t('ops.empty')" />
           <el-table v-else :data="value.order.payments" row-key="id">
             <el-table-column :label="t('ops.paymentMethod')" min-width="135">
-              <template #default="{ row }">{{ t('ops.method.' + row.method) }}</template>
+              <template #default="{ row }">{{ methodName(row.method) }}</template>
             </el-table-column>
             <el-table-column :label="t('ops.paymentState')" min-width="135">
               <template #default="{ row }">

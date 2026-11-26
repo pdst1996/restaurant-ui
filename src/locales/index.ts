@@ -1,25 +1,26 @@
 import { createI18n } from 'vue-i18n'
 import en from './en.json'
 import es from './es.json'
+import { isLanguage, type Language } from '@/common/Constants'
 
 const LOCALE_KEY = 'app_locale'
 
-const savedLocale = localStorage.getItem(LOCALE_KEY)
-const browserLocale = navigator.language.split('-')[0]
-const defaultLocale = savedLocale === 'es' || savedLocale === 'en'
-  ? savedLocale
-  : (browserLocale === 'en' ? 'en' : 'es')
+export function browserLanguage(): Language {
+  const savedLocale = localStorage.getItem(LOCALE_KEY)
+  const detected = navigator.language.split('-')[0]
+  return isLanguage(savedLocale) ? savedLocale : isLanguage(detected) ? detected : 'es'
+}
 
 const i18n = createI18n({
   legacy: false, // habilita la Composition API (useI18n)
-  locale: defaultLocale,
+  locale: browserLanguage(),
   fallbackLocale: 'es',
   messages: { en, es },
 })
 
-export function setLocale(locale: 'es' | 'en') {
+export function setLocale(locale: Language, rememberInBrowser = true) {
   i18n.global.locale.value = locale
-  localStorage.setItem(LOCALE_KEY, locale)
+  if (rememberInBrowser) localStorage.setItem(LOCALE_KEY, locale)
 }
 
 export function getLocale(): string {

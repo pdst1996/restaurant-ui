@@ -1,4 +1,23 @@
 {
+  "nls": {
+    "language": "Language",
+    "complete": "Translated",
+    "missing": "Not translated",
+    "defaultRequired": "Enter a translation in {language}.",
+    "languageFailed": "Could not save the profile language.",
+    "paymentLabel": "Name for {method}",
+    "openMenu": "Open menu"
+  },
+  "errorCodes": {
+    "UNSUPPORTED_LANGUAGE": "Select a supported language.",
+    "INVALID_TRANSLATION": "Complete the translation in the store language.",
+    "INVALID_STORE_SETTINGS": "Check the store settings values.",
+    "SETTINGS_VERSION_CONFLICT": "Someone else made changes. Reload the settings.",
+    "PAYMENT_METHOD_DISABLED": "This payment method is disabled.",
+    "PARTIAL_PAYMENT_DISABLED": "The payment must cover the available balance.",
+    "SPLIT_PAYMENT_DISABLED": "Use only one payment method for this order.",
+    "TIP_REQUIRED": "The store requires a tip."
+  },
   "settings": {
     "title": "Store settings",
     "section": "Section",
@@ -181,7 +200,7 @@
     "sizes": "Sizes",
     "attributes": "Attributes",
     "invalidItem": "Enter a SKU, names, category, price, and at least one size. Use a valid image URL if provided.",
-    "invalidCategory": "Enter the category key and both names.",
+    "invalidCategory": "Enter the category key and its name in the store language.",
     "confirmItemDeactivate": "Deactivate this product? It will no longer appear in the ordering menu.",
     "newOrder": "New order",
     "leaveFloorEdit": "Exit editing",
