@@ -31,6 +31,8 @@ const entries = computed(() => [
     { path: '/tables', label: 'tables.title', show: can('tables:view') || can('tables:manage') },
     { path: '/kitchen', label: 'ops.kitchen', show: can('orders:prepare') || can('stations:manage') },
     { path: '/cash', label: 'ops.cash', show: can('orders:view') && can('payments:view') },
+    { path: '/cash/shifts', label: 'shift.title', show: ['shifts:open', 'shifts:close', 'shifts:view_all', 'cash:move'].some(can) },
+    { path: '/inventory', label: 'inventory.title', show: can('inventory:view') || can('inventory:manage') },
     { path: '/admin/users', label: 'ops.users', show: can('users:manage') },
     { path: '/admin/roles', label: 'ops.roles', show: can('roles:manage') && user.value?.role?.name === 'admin' },
     { path: '/admin/items', label: 'ops.items', show: can('items:manage') && can('items:view') },

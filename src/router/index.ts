@@ -14,6 +14,7 @@ declare module 'vue-router' {
     settingsAccess?: boolean
     kitchenAccess?: boolean
     tablesAccess?: boolean
+    anyPermission?: string[]
   }
 }
 
@@ -35,6 +36,8 @@ const router = createRouter({
         { path: 'orders', name: 'orders', component: () => import('@/views/orders/OrderView.vue'), meta: { permissions: ['orders:view'] } },
         { path: 'pos/new', name: 'pos', component: () => import('@/views/orders/PosView.vue'), props: route => ({ seedTable: Number(route.query.table) || undefined }), meta: { permissions: ['orders:create', 'orders:edit', 'items:view'] } },
         { path: 'tables', name: 'table-plan', component: () => import('@/views/operations/TablePlanView.vue'), meta: { tablesAccess: true } },
+        { path: 'cash/shifts', name: 'cash-shifts', component: () => import('@/views/operations/CashShiftView.vue'), meta: { anyPermission: ['shifts:open', 'shifts:close', 'shifts:view_all', 'cash:move'] } },
+        { path: 'inventory', name: 'inventory', component: () => import('@/views/operations/InventoryView.vue'), meta: { anyPermission: ['inventory:view', 'inventory:manage'] } },
         { path: 'pos/order/:orderId(\\d+)', name: 'pos-add', component: () => import('@/views/orders/PosView.vue'), props: true, meta: { permissions: ['orders:view', 'orders:edit', 'orders:update_status', 'items:view'] } },
         { path: 'kitchen', name: 'kitchen', component: () => import('@/views/operations/KitchenBoard.vue'), meta: { kitchenAccess: true } },
         { path: 'waiter', name: 'waiter', component: () => import('@/views/operations/OrderBoard.vue'), props: { mode: 'waiter' }, meta: { permissions: ['orders:view', 'orders:serve'] } },
@@ -68,7 +71,7 @@ router.beforeEach(async (to) => {
   if (to.name === 'login' && logged) {
     return { name: 'home' }
   }
-  if ((to.meta.permissions || to.meta.settingsAccess || to.meta.kitchenAccess || to.meta.tablesAccess) && !auth.user?.role?.permissions) await auth.init()
+  if ((to.meta.permissions || to.meta.anyPermission || to.meta.settingsAccess || to.meta.kitchenAccess || to.meta.tablesAccess) && !auth.user?.role?.permissions) await auth.init()
   if (to.meta.requiresAuth && !auth.checkSession()) {
     return { name: 'login', query: { redirect: to.fullPath } }
   }
@@ -80,6 +83,7 @@ router.beforeEach(async (to) => {
       (to.meta.settingsAccess && !auth.can('settings:view') && !auth.can('settings:manage')) ||
       (to.meta.kitchenAccess && !auth.can('orders:prepare') && !auth.can('stations:manage')) ||
       (to.meta.tablesAccess && !auth.can('tables:view') && !auth.can('tables:manage')) ||
+      (to.meta.anyPermission && !to.meta.anyPermission.some((permission) => auth.can(permission))) ||
       to.meta.permissions?.some((permission) => !auth.can(permission))) {
     return { name: 'forbidden' }
   }

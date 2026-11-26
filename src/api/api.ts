@@ -212,6 +212,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/inventory/stock/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["track"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/floor/floors/floor-plan": {
         parameters: {
             query?: never;
@@ -221,6 +237,22 @@ export interface paths {
         };
         get?: never;
         put: operations["saveLayout"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cash/registers/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["editRegister"];
         post?: never;
         delete?: never;
         options?: never;
@@ -644,6 +676,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/inventory/stock/{id}/movements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["movements"];
+        put?: never;
+        post: operations["adjust"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/floor/floors": {
         parameters: {
             query?: never;
@@ -692,6 +740,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/cash/shifts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["history"];
+        put?: never;
+        post: operations["open"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cash/shifts/{id}/movements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["move_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cash/shifts/{id}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["close"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cash/registers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["registers"];
+        put?: never;
+        post: operations["register"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/register": {
         parameters: {
             query?: never;
@@ -701,7 +813,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["register"];
+        post: operations["register_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -923,7 +1035,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["history"];
+        get: operations["history_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1124,6 +1236,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/inventory/stock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/floor/floors/count": {
         parameters: {
             query?: never;
@@ -1164,6 +1292,38 @@ export interface paths {
             cookie?: never;
         };
         get: operations["getCategoriesCount"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cash/shifts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["detail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cash/panel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["panel"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1849,12 +2009,41 @@ export interface components {
         Assignments: {
             userIds: number[];
         };
+        Track: {
+            unit: string;
+            unitsPerSale: number;
+            lowAt: number;
+        };
+        Stock: {
+            /** Format: int64 */
+            itemId?: number;
+            name?: {
+                [key: string]: string;
+            };
+            sku?: string;
+            unit?: string;
+            unitsPerSale?: number;
+            onHand?: number;
+            lowAt?: number;
+            low?: boolean;
+            soldOut?: boolean;
+        };
         ApiResponseLayoutResponse: {
             success?: boolean;
             message?: string;
             data?: components["schemas"]["LayoutResponse"];
             /** Format: date-time */
             timestamp?: string;
+        };
+        RegisterForm: {
+            name: string;
+            active: boolean;
+        };
+        Register: {
+            /** Format: int64 */
+            id?: number;
+            name?: string;
+            active?: boolean;
         };
         Transfer: {
             /** Format: int64 */
@@ -1978,6 +2167,95 @@ export interface components {
         };
         Reason: {
             reason: string;
+        };
+        Adjust: {
+            /** @enum {string} */
+            kind: "IN" | "OUT" | "WASTE" | "CONSUMPTION";
+            quantity: number;
+            reason: string;
+        };
+        Open: {
+            /** Format: int64 */
+            registerId: number;
+            initialFloat: number;
+        };
+        Closing: {
+            totals?: components["schemas"]["Totals"];
+            counted?: {
+                [key: string]: number;
+            };
+            differences?: {
+                [key: string]: number;
+            };
+            note?: string;
+        };
+        MethodTotal: {
+            collected?: number;
+            tips?: number;
+            refunded?: number;
+            refundedTips?: number;
+            expected?: number;
+        };
+        Movement: {
+            /** Format: int64 */
+            id?: number;
+            /** @enum {string} */
+            type?: "IN" | "OUT" | "EXPENSE" | "TIP_PAYOUT" | "CORRECTION_IN" | "CORRECTION_OUT";
+            amount?: number;
+            reason?: string;
+            proof?: string;
+            /** Format: int64 */
+            actorId?: number;
+            /** Format: date-time */
+            at?: string;
+        };
+        Shift: {
+            /** Format: int64 */
+            id?: number;
+            register?: components["schemas"]["Register"];
+            /** Format: int64 */
+            openedBy?: number;
+            /** Format: int64 */
+            closedBy?: number;
+            /** Format: date-time */
+            openedAt?: string;
+            /** Format: date-time */
+            closedAt?: string;
+            initialFloat?: number;
+            currency?: string;
+            /** Format: int32 */
+            decimals?: number;
+            timeZone?: string;
+            blind?: boolean;
+            own?: boolean;
+            totals?: components["schemas"]["Totals"];
+            closing?: components["schemas"]["Closing"];
+            movements?: components["schemas"]["Movement"][];
+            pendingOrders?: number[];
+        };
+        Totals: {
+            methods?: {
+                [key: string]: components["schemas"]["MethodTotal"];
+            };
+            cashMovements?: number;
+            /** Format: int64 */
+            cancelledOrders?: number;
+            discounts?: number;
+            pendingOrders?: number[];
+        };
+        Move: {
+            /** @enum {string} */
+            type: "IN" | "OUT" | "EXPENSE" | "TIP_PAYOUT" | "CORRECTION_IN" | "CORRECTION_OUT";
+            amount: number;
+            reason: string;
+            proof?: string;
+        };
+        Close: {
+            counted: {
+                [key: string]: number;
+            };
+            note?: string;
+            acknowledgePending?: boolean;
         };
         ApiError: {
             success?: boolean;
@@ -2220,6 +2498,17 @@ export interface components {
             id?: number;
             attributeKey?: string;
         };
+        StockPage: {
+            items?: components["schemas"]["Stock"][];
+            /** Format: int64 */
+            total?: number;
+            enabled?: boolean;
+        };
+        MovementPage: {
+            movements?: components["schemas"]["Movement"][];
+            /** Format: int64 */
+            total?: number;
+        };
         FilterFloorRequest: {
             /** Format: int64 */
             id?: number;
@@ -2235,6 +2524,34 @@ export interface components {
             /** Format: int64 */
             id?: number;
             categoryKey?: string;
+        };
+        History: {
+            shifts?: components["schemas"]["Summary"][];
+            /** Format: int64 */
+            total?: number;
+        };
+        Summary: {
+            /** Format: int64 */
+            id?: number;
+            register?: components["schemas"]["Register"];
+            /** Format: int64 */
+            openedBy?: number;
+            /** Format: date-time */
+            openedAt?: string;
+            /** Format: date-time */
+            closedAt?: string;
+            currency?: string;
+            /** Format: int32 */
+            decimals?: number;
+            timeZone?: string;
+            cashDifference?: number;
+        };
+        Panel: {
+            registers?: components["schemas"]["Register"][];
+            current?: components["schemas"]["Shift"];
+            suggestedFloat?: number;
+            required?: boolean;
+            blind?: boolean;
         };
         FilterAllergyRequest: {
             /** Format: int64 */
@@ -2657,6 +2974,32 @@ export interface operations {
             };
         };
     };
+    track: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Track"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Stock"];
+                };
+            };
+        };
+    };
     saveLayout: {
         parameters: {
             query?: never;
@@ -2677,6 +3020,32 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseLayoutResponse"];
+                };
+            };
+        };
+    };
+    editRegister: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegisterForm"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Register"];
                 };
             };
         };
@@ -3561,6 +3930,57 @@ export interface operations {
             };
         };
     };
+    movements: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MovementPage"];
+                };
+            };
+        };
+    };
+    adjust: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Adjust"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Stock"];
+                };
+            };
+        };
+    };
     getFloors: {
         parameters: {
             query: {
@@ -3699,7 +4119,155 @@ export interface operations {
             };
         };
     };
+    history: {
+        parameters: {
+            query?: {
+                registerId?: number;
+                userId?: number;
+                fromDay?: string;
+                toDay?: string;
+                closed?: boolean;
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["History"];
+                };
+            };
+        };
+    };
+    open: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Open"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Shift"];
+                };
+            };
+        };
+    };
+    move_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Move"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Shift"];
+                };
+            };
+        };
+    };
+    close: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Close"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Shift"];
+                };
+            };
+        };
+    };
+    registers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Register"][];
+                };
+            };
+        };
+    };
     register: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegisterForm"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Register"];
+                };
+            };
+        };
+    };
+    register_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -4041,7 +4609,7 @@ export interface operations {
             };
         };
     };
-    history: {
+    history_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -4321,6 +4889,30 @@ export interface operations {
             };
         };
     };
+    list: {
+        parameters: {
+            query?: {
+                low?: boolean;
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["StockPage"];
+                };
+            };
+        };
+    };
     countFloors: {
         parameters: {
             query: {
@@ -4383,6 +4975,48 @@ export interface operations {
                 };
                 content: {
                     "*/*": number;
+                };
+            };
+        };
+    };
+    detail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Shift"];
+                };
+            };
+        };
+    };
+    panel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Panel"];
                 };
             };
         };

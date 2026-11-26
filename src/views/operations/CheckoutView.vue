@@ -152,6 +152,7 @@ function printReceipt() { window.print() }
   <section class="ops-page checkout">
     <div class="ops-toolbar checkout-controls">
       <RouterLink class="el-button" :to="{ name: 'cash' }">{{ t('ops.backToCash') }}</RouterLink>
+      <RouterLink v-if="auth.can('shifts:open') || auth.can('shifts:view_all')" class="el-button" :to="{ name: 'cash-shifts' }">{{ t('shift.title') }}</RouterLink>
       <el-button :disabled="submitting || saving" @click="load">{{ t('ops.refresh') }}</el-button>
       <el-button v-if="closed" type="primary" @click="printReceipt">{{ t('ops.printReceipt') }}</el-button>
     </div>
