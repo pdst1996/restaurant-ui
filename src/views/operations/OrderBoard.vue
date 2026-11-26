@@ -51,8 +51,8 @@ async function cancel(order: OrderResponse) {
     <h1>{{ t('ops.' + mode) }}</h1>
     <div class="ops-toolbar">
       <el-button @click="reload">{{ t('ops.refresh') }}</el-button>
-      <el-button v-if="mode === 'waiter' && auth.can('orders:create') && auth.can('orders:edit')" type="primary"
-        @click="edit()">{{ t('ops.newOrder') }}</el-button>
+      <el-button v-if="mode === 'waiter' && auth.can('orders:create') && auth.can('orders:edit') && auth.can('items:view')" type="primary"
+        @click="$router.push({ name: 'pos' })">{{ t('ops.newOrder') }}</el-button>
     </div>
     <el-alert v-if="failure" class="ops-error" :title="failure" type="error" :closable="false" show-icon />
     <div class="board">

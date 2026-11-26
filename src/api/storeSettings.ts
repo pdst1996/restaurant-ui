@@ -29,6 +29,10 @@ export type StoreFormat = {
   methodLabels?: Partial<Record<PaymentMethod, Record<string, string>>>
   partial: boolean
   orderTypes: ('TABLE' | 'TAKEOUT' | 'DELIVERY')[]
+  tablesEnabled?: boolean
+  requireTable?: boolean
+  requireCustomer?: boolean
+  autoKitchen?: boolean
 }
 export type StoreSettingsSnapshot = {
   version: number

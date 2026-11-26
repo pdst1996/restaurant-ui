@@ -17,14 +17,17 @@ import type { FilterOrderRequest, OrderResponse } from '../../api/types.ts'
 import APICallsProvider from '@/common/APICallsProvider.ts'
 import { useAuth } from '@/composables/useAuth.ts'
 import { formatMoney, useStoreSettings } from '@/composables/useStoreSettings'
-import { getLocale } from '@/locales'
+import i18n, { getLocale } from '@/locales'
+import { useRouter } from 'vue-router'
 
 const { user, can } = useAuth()
+const router = useRouter()
+const t = i18n.global.t
 const store = useStoreSettings()
 function showTotal(order: OrderResponse) {
   return formatMoney(order.total ?? 0, getLocale(), store.format?.regional, order.currency, order.decimals)
 }
-const canCreate = computed(() => can('orders:create') && can('orders:edit'))
+const canCreate = computed(() => can('orders:create') && can('orders:edit') && can('items:view'))
 
 // Table variables
 const activeOrders = ref<OrderResponse[]>([]);
@@ -81,8 +84,7 @@ function getHourFromTimestamp(date: string | undefined): string {
 
 function openNewOrder(): void {
   if (!canCreate.value) return
-  orderToModify.value = undefined
-  createOrderModal.value = true
+  void router.push({ name: 'pos' })
 }
 
 function canEdit(order: OrderResponse): boolean {
@@ -153,11 +155,11 @@ watch(createOrderModal, (open) => {
                 <Plus />
               </el-icon>
             </div>
-            <h2>Nueva orden</h2>
-            <p>Recibe a tus clientes y lleva sus antojos a la cocina.</p>
+            <h2>{{ t('pos.title') }}</h2>
+            <p>{{ t('pos.intro') }}</p>
             <el-button class="action-card__button" :loading="isStartingOrder" :disabled="isStartingOrder"
               @click="openNewOrder">
-              Crear nueva orden
+              {{ t('pos.title') }}
               <el-icon>
                 <ArrowRight />
               </el-icon>

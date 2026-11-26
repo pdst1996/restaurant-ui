@@ -31,6 +31,7 @@ const router = createRouter({
       children: [
         { path: '', name: 'home', component: HomeView },
         { path: 'orders', name: 'orders', component: () => import('@/views/orders/OrderView.vue'), meta: { permissions: ['orders:view'] } },
+        { path: 'pos/new', name: 'pos', component: () => import('@/views/orders/PosView.vue'), meta: { permissions: ['orders:create', 'orders:edit', 'items:view'] } },
         { path: 'kitchen', name: 'kitchen', component: () => import('@/views/operations/OrderBoard.vue'), props: { mode: 'kitchen' }, meta: { permissions: ['orders:view', 'orders:prepare'] } },
         { path: 'waiter', name: 'waiter', component: () => import('@/views/operations/OrderBoard.vue'), props: { mode: 'waiter' }, meta: { permissions: ['orders:view', 'orders:serve'] } },
         { path: 'cash', name: 'cash', component: () => import('@/views/operations/OrderBoard.vue'), props: { mode: 'cash' }, meta: { permissions: ['orders:view', 'payments:view'] } },

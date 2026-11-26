@@ -29,7 +29,7 @@ const editing = ref<ItemResponse>()
 const dialog = ref<'item' | 'category' | 'size'>()
 type Form = Omit<ItemRequest, 'categoryId'> & { categoryId?: number }
 const blank = (): Form => ({
-  sku: '', displayName: {}, descriptionTranslations: {}, price: 0,
+  sku: '', displayName: {}, descriptionTranslations: {}, price: 0, modifierGroups: [],
   available: true, active: true, img: '', sizeIds: [], attributeIds: [],
 })
 const form = ref<Form>(blank())
@@ -42,12 +42,21 @@ const categoryLabel = (id?: number) => {
   return label(entry?.displayName, entry?.categoryKey)
 }
 const ids = (rows?: Array<{ id?: number }>) => (rows ?? []).flatMap((row) => row.id === undefined ? [] : [row.id])
+function addGroup() {
+  form.value.modifierGroups?.push({
+    code: crypto.randomUUID(), name: {}, multiple: false, options: [{ code: crypto.randomUUID(), name: {}, extra: 0 }],
+  })
+}
+function addOption(index: number) {
+  form.value.modifierGroups?.[index]?.options.push({ code: crypto.randomUUID(), name: {}, extra: 0 })
+}
 
 function open(row?: ItemResponse) {
   editing.value = row
   form.value = row ? {
     sku: row.sku ?? '', displayName: row.displayName ?? {}, price: row.price ?? 0,
     descriptionTranslations: row.descriptionTranslations ?? (row.description ? { es: row.description } : {}),
+    modifierGroups: JSON.parse(JSON.stringify(row.modifierGroups ?? [])),
     categoryId: row.categoryId, available: row.available, active: row.active, img: row.img ?? '',
     sizeIds: ids(row.sizes), attributeIds: ids(row.availableAttributes), barcodes: row.barcodes,
   } : blank()
@@ -79,6 +88,10 @@ async function submit() {
   const body: ItemRequest = {
     ...fields, categoryId, price, sku: sku.trim(), img: img?.trim(), descriptionTranslations: descriptions,
     displayName: names,
+    modifierGroups: fields.modifierGroups?.map((group) => ({
+      ...group, name: cleanTranslations(group.name),
+      options: group.options.map((option) => ({ ...option, name: cleanTranslations(option.name) })),
+    })),
   }
   const result = await run(() => operations.saveItem(body, editing.value?.id))
   if (result) {
@@ -173,6 +186,23 @@ async function saveCatalog() {
         </div>
         <NlsInput v-model="form.descriptionTranslations" :label="t('ops.description')"
           :default-language="defaultLanguage" mode="textarea" :disabled="saving" />
+        <details class="modifier-editor">
+          <summary>{{ t('pos.modifierGroups') }}</summary>
+          <fieldset v-for="(group, groupIndex) in form.modifierGroups" :key="group.code" :disabled="saving">
+            <NlsInput v-model="group.name" :label="t('pos.groupName')" :default-language="defaultLanguage" :maxlength="80" required />
+            <el-checkbox v-model="group.multiple">{{ t('pos.multiple') }}</el-checkbox>
+            <fieldset v-for="(option, optionIndex) in group.options" :key="option.code">
+              <NlsInput v-model="option.name" :label="t('pos.optionName')" :default-language="defaultLanguage" :maxlength="80" required />
+              <el-form-item :label="t('pos.extra')"><el-input-number v-model="option.extra" :min="0" :max="99999999.99" :precision="2" /></el-form-item>
+              <el-button :disabled="group.options.length <= 1" @click="group.options.splice(optionIndex, 1)">{{ t('settings.remove') }}</el-button>
+            </fieldset>
+            <el-button :disabled="group.options.length >= 20" @click="addOption(groupIndex)">
+              {{ t('pos.addOption') }}
+            </el-button>
+            <el-button @click="form.modifierGroups?.splice(groupIndex, 1)">{{ t('pos.removeGroup') }}</el-button>
+          </fieldset>
+          <el-button :disabled="(form.modifierGroups?.length ?? 0) >= 12" @click="addGroup">{{ t('pos.addGroup') }}</el-button>
+        </details>
         <div class="ops-actions">
           <el-button @click="dialog = undefined">{{ t('common.cancel') }}</el-button>
           <el-button type="primary" native-type="submit" :loading="saving">{{ t('ops.save') }}</el-button>
@@ -189,3 +219,9 @@ async function saveCatalog() {
     </el-dialog>
   </section>
 </template>
+
+<style scoped>
+.modifier-editor, .modifier-editor fieldset { padding: .6rem; border: 1px solid var(--el-border-color); margin: .5rem 0; min-width: 0; }
+.modifier-editor summary { min-height: 44px; cursor: pointer; }
+.modifier-editor :deep(.el-button) { min-height: 44px; }
+</style>

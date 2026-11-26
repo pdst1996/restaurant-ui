@@ -164,6 +164,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/pos/quote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["quote"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/pos/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["save"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/plan-element/plan-elements": {
         parameters: {
             query?: never;
@@ -524,6 +556,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["getRolesCount"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/pos/waiters": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["waiters"];
         put?: never;
         post?: never;
         delete?: never;
@@ -985,6 +1033,22 @@ export interface components {
             descriptionTranslations?: {
                 [key: string]: string;
             };
+            modifierGroups?: components["schemas"]["Group"][];
+        };
+        Group: {
+            code: string;
+            name: {
+                [key: string]: string;
+            };
+            multiple?: boolean;
+            options: components["schemas"]["Option"][];
+        };
+        Option: {
+            code: string;
+            name: {
+                [key: string]: string;
+            };
+            extra: number;
         };
         ItemResponse: {
             /** Format: int64 */
@@ -1008,6 +1072,7 @@ export interface components {
             descriptionTranslations?: {
                 [key: string]: string;
             };
+            modifierGroups?: components["schemas"]["Group"][];
             name?: string;
         };
         ItemSizeResponse: {
@@ -1056,6 +1121,15 @@ export interface components {
             createdAt?: string;
             /** @enum {string} */
             status?: "PENDING" | "IN_PREPARATON" | "SERVED";
+            modifiers?: components["schemas"]["Selected"][];
+        };
+        Selected: {
+            group?: string;
+            option?: string;
+            name?: {
+                [key: string]: string;
+            };
+            extra?: number;
         };
         OrderRequest: {
             orderNumber: string;
@@ -1183,13 +1257,13 @@ export interface components {
         };
         JsonNode: {
             container?: boolean;
-            valueNode?: boolean;
-            missingNode?: boolean;
-            object?: boolean;
             /** @enum {string} */
             nodeType?: "ARRAY" | "BINARY" | "BOOLEAN" | "MISSING" | "NULL" | "NUMBER" | "OBJECT" | "POJO" | "STRING";
             string?: boolean;
             integralNumber?: boolean;
+            missingNode?: boolean;
+            valueNode?: boolean;
+            object?: boolean;
             pojo?: boolean;
             floatingPointNumber?: boolean;
             short?: boolean;
@@ -1351,6 +1425,59 @@ export interface components {
             /** Format: date-time */
             timestamp?: string;
         };
+        Line: {
+            /** Format: int64 */
+            itemId: number;
+            /** Format: int64 */
+            sizeId: number;
+            /** Format: int32 */
+            quantity: number;
+            notes?: string;
+            modifiers?: components["schemas"]["Selection"][];
+        };
+        Quote: {
+            lines: components["schemas"]["Line"][];
+        };
+        Selection: {
+            group: string;
+            option: string;
+        };
+        OrderBalanceResponse: {
+            /** Format: int64 */
+            orderId?: number;
+            currency?: string;
+            subtotal?: number;
+            tax?: number;
+            total?: number;
+            paid?: number;
+            pending?: number;
+            balance?: number;
+            tip?: number;
+            /** Format: int32 */
+            decimals?: number;
+            serviceCharge?: number;
+            taxes?: components["schemas"]["TaxLine"][];
+        };
+        TaxLine: {
+            name?: string;
+            rate?: number;
+            amount?: number;
+        };
+        Save: {
+            /** Format: uuid */
+            draftId: string;
+            /** @enum {string} */
+            type: "TABLE" | "TAKEOUT" | "DELIVERY";
+            /** Format: int64 */
+            waiterId?: number;
+            /** Format: int64 */
+            tableId?: number;
+            customer?: string;
+            notes?: string;
+            send?: boolean;
+            expectedTotal?: number;
+            lines: components["schemas"]["Line"][];
+        };
         OperationReasonRequest: {
             reason: string;
         };
@@ -1438,12 +1565,21 @@ export interface components {
                     [key: string]: string;
                 };
             };
+            tablesEnabled?: boolean;
+            requireTable?: boolean;
+            requireCustomer?: boolean;
+            autoKitchen?: boolean;
         };
         FilterRoleRequest: {
             /** Format: int64 */
             id?: number;
             name?: string;
             active?: boolean;
+        };
+        Waiter: {
+            /** Format: int64 */
+            id?: number;
+            name?: string;
         };
         FilterElementPlanRequest: {
             /** Format: int64 */
@@ -1505,27 +1641,6 @@ export interface components {
             reason?: string;
             /** Format: date-time */
             createdAt?: string;
-        };
-        OrderBalanceResponse: {
-            /** Format: int64 */
-            orderId?: number;
-            currency?: string;
-            subtotal?: number;
-            tax?: number;
-            total?: number;
-            paid?: number;
-            pending?: number;
-            balance?: number;
-            tip?: number;
-            /** Format: int32 */
-            decimals?: number;
-            serviceCharge?: number;
-            taxes?: components["schemas"]["TaxLine"][];
-        };
-        TaxLine: {
-            name?: string;
-            rate?: number;
-            amount?: number;
         };
         FilterOrderItemRequest: {
             /** Format: int64 */
@@ -1918,6 +2033,54 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["RoleResponse"];
+                };
+            };
+        };
+    };
+    quote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Quote"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OrderBalanceResponse"];
+                };
+            };
+        };
+    };
+    save: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Save"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OrderResponse"];
                 };
             };
         };
@@ -2718,6 +2881,26 @@ export interface operations {
                 };
                 content: {
                     "*/*": number;
+                };
+            };
+        };
+    };
+    waiters: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Waiter"][];
                 };
             };
         };

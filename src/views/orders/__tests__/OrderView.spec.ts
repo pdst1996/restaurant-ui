@@ -13,6 +13,8 @@ vi.mock('@/common/APICallsProvider', () => ({
 }))
 const auth = vi.hoisted(() => ({ user: undefined as unknown, can: () => true }))
 vi.mock('@/composables/useAuth', () => ({ useAuth: () => auth }))
+const navigate = vi.hoisted(() => vi.fn<(route: { name: string }) => void>())
+vi.mock('vue-router', () => ({ useRouter: () => ({ push: navigate }) }))
 
 const orders: OrderResponse[] = Array.from({ length: 30 }, (_, index) => ({
   id: index + 1,
@@ -74,11 +76,12 @@ describe('Panel de órdenes', () => {
     expect(wrapper.getComponent(ElDialog).props('modelValue')).toBe(false)
   })
 
-  it('abre el formulario para crear una orden sin seleccionar una existente', async () => {
+  it('abre el POS para crear una orden sin usar el editor legado', async () => {
     const form = wrapper.getComponent(CreateOrderView)
     expect(form.props('modelValue')).toBe(false)
     await wrapper.get('.action-card--create button').trigger('click')
-    expect(form.props('modelValue')).toBe(true)
+    expect(navigate).toHaveBeenCalledExactlyOnceWith({ name: 'pos' })
+    expect(form.props('modelValue')).toBe(false)
     expect(form.props('orderToModify')).toBeUndefined()
   })
 
@@ -99,8 +102,8 @@ describe('Panel de órdenes', () => {
     expect(APICallsProvider.getOrders).toHaveBeenCalledTimes(2)
 
     await wrapper.get('.action-card--create button').trigger('click')
-    expect(form.props('modelValue')).toBe(true)
-    expect(form.props('orderToModify')).toBeUndefined()
+    expect(navigate).toHaveBeenCalledExactlyOnceWith({ name: 'pos' })
+    expect(form.props('modelValue')).toBe(false)
   })
 
   it('abre las órdenes activas en un modal paginado y permite cerrarlo', async () => {
