@@ -81,6 +81,8 @@ const uid = Math.random().toString(36).slice(2, 8)
 const STATUS = {
   FREE: { color: '#67c23a', fill: '#e1f3d8' },
   OCCUPIED: { color: '#f56c6c', fill: '#fde2e2' },
+  RESERVED: { color: '#409eff', fill: '#d9ecff' },
+  CLEANING: { color: '#e6a23c', fill: '#faecd8' },
   OUT_OF_SERVICE: { color: '#909399', fill: '#e9e9eb' },
 }
 const statusOf = (s: TableResponse['status']) => STATUS[s ?? 'FREE']
