@@ -154,6 +154,8 @@ function printReceipt() { window.print() }
       <RouterLink class="el-button" :to="{ name: 'cash' }">{{ t('ops.backToCash') }}</RouterLink>
       <RouterLink v-if="auth.can('shifts:open') || auth.can('shifts:view_all')" class="el-button" :to="{ name: 'cash-shifts' }">{{ t('shift.title') }}</RouterLink>
       <el-button :disabled="submitting || saving" @click="load">{{ t('ops.refresh') }}</el-button>
+      <RouterLink v-if="value?.order.status === 'SERVED' && auth.can('discounts:apply') && !attempt && !submitting"
+        :to="{ name: 'discounts', params: { id }, query: { from: 'cash' } }" class="el-button">{{ t('discount.title') }}</RouterLink>
       <el-button v-if="closed" type="primary" @click="printReceipt">{{ t('ops.printReceipt') }}</el-button>
     </div>
     <h1 class="checkout-controls">{{ t('ops.checkout') }}</h1>
@@ -174,6 +176,10 @@ function printReceipt() { window.print() }
             </li>
           </ul>
           <dl class="receipt-totals">
+            <template v-if="value.balance.discount">
+              <dt>{{ t('discount.beforeTax') }}</dt><dd>{{ money(value.balance.grossSubtotal) }}</dd>
+              <dt>{{ t('discount.title') }}</dt><dd>{{ money(-value.balance.discount) }}</dd>
+            </template>
             <dt>{{ t('ops.subtotal') }}</dt><dd>{{ money(value.balance.subtotal) }}</dd>
             <template v-if="receipt?.taxBreakdown !== false">
               <template v-if="value.balance.taxes?.length">

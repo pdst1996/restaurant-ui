@@ -190,7 +190,7 @@ async function download() {
         <OperationState :loading="result.loading.value" :error="result.error.value" :empty="!result.value.value?.total" @retry="result.load">
           <template v-if="result.value.value">
             <div v-for="row in result.value.value.kpis" :key="String(row.currency) + row.decimals" class="cards">
-              <div v-for="key in ['net','orders','average','tips','taxes']" :key="key" class="metric">
+              <div v-for="key in ['net','orders','average','discounts','tips','taxes']" :key="key" class="metric">
                 <span>{{ t('reports.column.' + key) }}<template v-if="key !== 'orders'"> · {{ row.currency }}</template></span>
                 <strong>{{ cell(row, key) }}</strong>
               </div>

@@ -148,6 +148,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/order/orders/{id}/discounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get"];
+        put: operations["set"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me/language": {
         parameters: {
             query?: never;
@@ -1380,6 +1396,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/audit/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/audit/events/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["detail_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/audit/actors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["actors"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/allergy/allergies/count": {
         parameters: {
             query?: never;
@@ -2021,6 +2085,50 @@ export interface components {
             rate: number;
             active: boolean;
         };
+        Change: {
+            /** @enum {string} */
+            operation: "SET" | "REMOVE";
+            /** Format: int64 */
+            itemId?: number;
+            /** @enum {string} */
+            mode?: "PERCENT" | "AMOUNT";
+            value?: number;
+            reason: string;
+            approval?: components["schemas"]["Credentials"];
+        };
+        Credentials: {
+            identifier?: string;
+            password?: string;
+        };
+        Line: {
+            /** Format: int64 */
+            id?: number;
+            name?: {
+                [key: string]: string;
+            };
+            sku?: string;
+            /** Format: int32 */
+            quantity?: number;
+            gross?: number;
+            /** @enum {string} */
+            scope?: "ORDER" | "ITEM";
+            discount?: number;
+        };
+        State: {
+            folio?: string;
+            currency?: string;
+            /** Format: int32 */
+            decimals?: number;
+            total?: number;
+            grossSubtotal?: number;
+            discount?: number;
+            limit?: number;
+            /** @enum {string} */
+            scope?: "ORDER" | "ITEM";
+            orderDiscount?: number;
+            editable?: boolean;
+            lines?: components["schemas"]["Line"][];
+        };
         LanguageRequest: {
             language?: string;
         };
@@ -2097,16 +2205,6 @@ export interface components {
             /** Format: int64 */
             tableId: number;
         };
-        Line: {
-            /** Format: int64 */
-            itemId: number;
-            /** Format: int64 */
-            sizeId: number;
-            /** Format: int32 */
-            quantity: number;
-            notes?: string;
-            modifiers?: components["schemas"]["Selection"][];
-        };
         Quote: {
             lines: components["schemas"]["Line"][];
         };
@@ -2129,6 +2227,8 @@ export interface components {
             decimals?: number;
             serviceCharge?: number;
             taxes?: components["schemas"]["TaxLine"][];
+            grossSubtotal?: number;
+            discount?: number;
         };
         TaxLine: {
             name?: string;
@@ -2646,6 +2746,38 @@ export interface components {
             required?: boolean;
             blind?: boolean;
         };
+        Entry: {
+            /** Format: int64 */
+            id?: number;
+            /** Format: int64 */
+            actorId?: number;
+            actor?: string;
+            action?: string;
+            entity?: string;
+            entityId?: string;
+            /** Format: date-time */
+            at?: string;
+        };
+        Page: {
+            events?: components["schemas"]["Entry"][];
+            /** Format: int64 */
+            total?: number;
+            timeZone?: string;
+        };
+        Detail: {
+            event?: components["schemas"]["Entry"];
+            before?: {
+                [key: string]: unknown;
+            };
+            after?: {
+                [key: string]: unknown;
+            };
+        };
+        UserOption: {
+            /** Format: int64 */
+            id?: number;
+            name?: string;
+        };
         FilterAllergyRequest: {
             /** Format: int64 */
             id?: number;
@@ -2919,6 +3051,54 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["OrderResponse"];
+                };
+            };
+        };
+    };
+    get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["State"];
+                };
+            };
+        };
+    };
+    set: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Change"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["State"];
                 };
             };
         };
@@ -5178,6 +5358,70 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["Panel"];
+                };
+            };
+        };
+    };
+    list_1: {
+        parameters: {
+            query: {
+                filters: components["schemas"]["Filter"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Page"];
+                };
+            };
+        };
+    };
+    detail_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Detail"];
+                };
+            };
+        };
+    };
+    actors: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["UserOption"][];
                 };
             };
         };

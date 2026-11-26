@@ -214,6 +214,8 @@ onBeforeUnmount(() => { quoteVersion++; window.clearTimeout(timer) })
     <p v-else-if="targetOrder.value.value && !targetAllowed && !saved" role="status">{{ t('kitchen.addUnavailable') }}</p>
     <div v-if="saved" class="saved" role="status">
       <span>{{ t('pos.savedOrder', { folio: saved.orderNumber }) }}</span>
+      <RouterLink v-if="saved.id && auth.can('discounts:apply')" class="el-button"
+        :to="{ name: 'discounts', params: { id: saved.id } }">{{ t('discount.title') }}</RouterLink>
       <RouterLink v-if="saved.id && auth.can('payments:view')" class="el-button"
         :to="{ name: 'checkout', params: { id: saved.id } }">{{ t(saved.status === 'SERVED' ? 'ops.checkout' : 'pos.viewCheckout') }}</RouterLink>
       <button type="button" @click="saved = undefined">{{ t('pos.dismiss') }}</button>

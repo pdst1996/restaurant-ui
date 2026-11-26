@@ -52,6 +52,7 @@ async function cancel(id: number) {
       <h1>{{ t('kitchen.orderTickets') }} · {{ order?.orderNumber }}</h1>
       <RouterLink :to="{ name: 'waiter' }" class="el-button">{{ t('ops.waiter') }}</RouterLink>
       <button type="button" class="el-button" @click="load">{{ t('ops.refresh') }}</button>
+      <RouterLink v-if="open && owned && auth.can('discounts:apply')" :to="{ name: 'discounts', params: { id }, query: { from: 'waiter' } }" class="el-button">{{ t('discount.title') }}</RouterLink>
       <button v-if="canSend" type="button" class="el-button el-button--primary" :disabled="saving" @click="dispatch">{{ t('pos.send') }}</button>
       <RouterLink v-if="canAdd" :to="{ name: 'pos-add', params: { orderId: id } }" class="el-button el-button--primary">
         {{ t(order?.status === 'PAID' ? 'kitchen.reopen' : 'kitchen.addItems') }}
