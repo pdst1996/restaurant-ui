@@ -24,7 +24,6 @@ vi.mock('@/api/http', () => ({
   default: {
     get: vi.fn<typeof http.get>(),
     post: vi.fn<typeof http.post>(),
-    delete: vi.fn<typeof http.delete>(),
   },
 }))
 
@@ -45,21 +44,6 @@ describe.each([
     method: 'get' as const,
     request: (options?: { showLoading?: boolean }) =>
       APICallsProvider.getOrders({ id: 42 }, options),
-  },
-  {
-    name: 'saveOrderItem',
-    method: 'post' as const,
-    request: (options?: { showLoading?: boolean }) =>
-      APICallsProvider.saveOrderItem(
-        { orderId: 42, itemId: 12, sizeId: 7, quantity: 1, unitPrice: 30 },
-        options,
-      ),
-  },
-  {
-    name: 'deleteOrderItem',
-    method: 'delete' as const,
-    request: (options?: { showLoading?: boolean }) =>
-      APICallsProvider.deleteOrderItem(102, options),
   },
 ])('APICallsProvider.$name: indicador de carga', ({ method, request }) => {
   it('conserva la carga global por defecto para los demás consumidores', async () => {

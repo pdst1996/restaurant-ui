@@ -11,7 +11,7 @@ import KitchenTicketCard from './KitchenTicketCard.vue'
 const { t, locale } = useOperations()
 const auth = useAuthStore(pinia)
 const station = ref<number>()
-const status = ref<TicketStatus>()
+const statuses = ref<TicketStatus[]>([])
 const page = ref(0)
 const clock = ref(Date.now())
 const soundOn = ref(false)
@@ -20,7 +20,7 @@ let timer: number | undefined
 const seen = new Map<number, string>()
 let baseline = false
 const stations = useQuery(kitchenApi.myStations)
-const board = useQuery(() => kitchenApi.board({ stationId: station.value, status: status.value, page: page.value }))
+const board = useQuery(() => kitchenApi.board({ stationId: station.value, statuses: statuses.value, page: page.value }))
 const data = board.value
 const tickets = computed(() => data.value?.tickets ?? [])
 const { saving, failure, run } = useMutation()
@@ -66,8 +66,11 @@ function refresh() {
   void stations.load()
   void board.load()
 }
-watch([station, status], () => { baseline = false; page.value = 0 })
-watch([station, status, page], () => { void board.load() })
+watch([station, statuses], () => { baseline = false; page.value = 0 })
+watch([station, statuses, page], () => { void board.load() })
+function toggleStatus(status: TicketStatus) {
+  statuses.value = statuses.value.includes(status) ? statuses.value.filter((entry) => entry !== status) : [...statuses.value, status]
+}
 watch(locale, refresh)
 async function move(ticket: Ticket, next: TicketStatus) {
   if (await run(() => kitchenApi.change(ticket.id, next))) refresh()
@@ -90,15 +93,17 @@ onScopeDispose(() => {
           <option v-for="entry in stations.value.value" :key="entry.id" :value="entry.id">{{ entry.label }}</option>
         </select>
       </label>
-      <label>{{ t('kitchen.state') }}
-        <select v-model="status">
-          <option :value="undefined">{{ t('kitchen.all') }}</option>
-          <option v-for="entry in ticketStatuses" :key="entry" :value="entry">{{ t('kitchen.status.' + entry) }}</option>
-        </select>
-      </label>
       <button type="button" class="el-button" @click="refresh">{{ t('ops.refresh') }}</button>
       <button v-if="data?.sound" type="button" class="el-button" :aria-pressed="soundOn" @click="toggleSound">{{ t('kitchen.sound') }}</button>
     </div>
+    <fieldset class="status-filters">
+      <legend>{{ t('kitchen.state') }}</legend>
+      <button type="button" class="el-button" :class="{ 'el-button--primary': !statuses.length }"
+        :aria-pressed="!statuses.length" @click="statuses = []">{{ t('kitchen.all') }}</button>
+      <button v-for="entry in ticketStatuses" :key="entry" type="button" class="el-button"
+        :class="{ 'el-button--primary': statuses.includes(entry) }" :aria-pressed="statuses.includes(entry)"
+        @click="toggleStatus(entry)">{{ t('kitchen.status.' + entry) }}</button>
+    </fieldset>
     <p v-if="data">{{ t('kitchen.timing', { target: data.preparationMinutes, late: data.lateMinutes }) }}</p>
     <p v-if="stations.value.value?.length === 0">{{ t('kitchen.noAssignment') }}</p>
     <el-alert v-if="failure" :title="failure" type="error" :closable="false" show-icon />
@@ -125,6 +130,9 @@ onScopeDispose(() => {
 .filters { display: flex; flex-wrap: wrap; align-items: end; gap: .65rem; margin: .75rem 0; }
 .filters label { display: grid; gap: .25rem; }
 .filters button, .filters select { min-height: 44px; margin: 0; }
+.status-filters { display: flex; flex-wrap: wrap; gap: .4rem; padding: 0; margin: .75rem 0; border: 0; }
+.status-filters legend { margin-bottom: .25rem; }
+.status-filters button { min-height: 44px; margin: 0; }
 .filters select { padding: .4rem; color: var(--el-text-color-primary); background: var(--el-bg-color); border: 1px solid var(--el-border-color); border-radius: .35rem; }
 .tickets { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: .75rem; align-items: start; }
 </style>

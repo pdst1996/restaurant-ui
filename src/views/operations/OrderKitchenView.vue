@@ -54,7 +54,7 @@ async function cancel(id: number) {
       <button type="button" class="el-button" @click="load">{{ t('ops.refresh') }}</button>
       <RouterLink v-if="open && owned && auth.can('discounts:apply')" :to="{ name: 'discounts', params: { id }, query: { from: 'waiter' } }" class="el-button">{{ t('discount.title') }}</RouterLink>
       <button v-if="canSend" type="button" class="el-button el-button--primary" :disabled="saving" @click="dispatch">{{ t('pos.send') }}</button>
-      <RouterLink v-if="canAdd" :to="{ name: 'pos-add', params: { orderId: id } }" class="el-button el-button--primary">
+      <RouterLink v-if="canAdd" :to="{ name: 'order-edit', params: { id } }" class="el-button el-button--primary">
         {{ t(order?.status === 'PAID' ? 'kitchen.reopen' : 'kitchen.addItems') }}
       </RouterLink>
     </div>

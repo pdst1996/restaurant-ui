@@ -1060,6 +1060,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/pos/orders/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["editor"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/plan-element/plan-elements/count": {
         parameters: {
             query?: never;
@@ -1796,7 +1812,8 @@ export interface components {
             extra?: number;
         };
         OrderRequest: {
-            orderNumber: string;
+            /** @description Legacy input; ignored. Folios are generated on creation and immutable. */
+            orderNumber?: string;
             /** Format: int64 */
             waiterId: number;
             customer?: string;
@@ -2023,6 +2040,7 @@ export interface components {
             requireCustomer: boolean;
             allowAfterServed: boolean;
             cancelReasonRequired: boolean;
+            order_number_pattern?: string;
         };
         Payments: {
             methods: {
@@ -2249,6 +2267,8 @@ export interface components {
             send?: boolean;
             expectedTotal?: number;
             lines: components["schemas"]["Line"][];
+            allergyIds?: number[];
+            otherAllergies?: string;
         };
         OperationReasonRequest: {
             reason: string;
@@ -2574,6 +2594,11 @@ export interface components {
             /** Format: int64 */
             id?: number;
             name?: string;
+        };
+        Editor: {
+            order?: components["schemas"]["OrderResponse"];
+            tickets?: components["schemas"]["Ticket"][];
+            totals?: components["schemas"]["Totals"];
         };
         FilterElementPlanRequest: {
             /** Format: int64 */
@@ -4906,6 +4931,28 @@ export interface operations {
             };
         };
     };
+    editor: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Editor"];
+                };
+            };
+        };
+    };
     countElements: {
         parameters: {
             query: {
@@ -5144,7 +5191,8 @@ export interface operations {
         parameters: {
             query?: {
                 stationId?: number;
-                status?: "PENDING" | "PREPARING" | "READY" | "DELIVERED" | "CANCELLED";
+                /** @description Comma-separated ticket statuses; omitted means all */
+                status?: string;
                 page?: number;
             };
             header?: never;

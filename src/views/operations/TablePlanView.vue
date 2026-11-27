@@ -192,7 +192,7 @@ onScopeDispose(() => window.clearInterval(timer))
       <div class="ops-actions seats-actions">
         <RouterLink v-if="selected.table.status === 'FREE' && selected.table.active !== false && plan?.enabled
           && auth.can('orders:create') && auth.can('orders:edit') && auth.can('items:view')" class="el-button el-button--primary"
-          :to="{ name: 'pos', query: { table: selected.table.id } }">{{ t('ops.newOrder') }}</RouterLink>
+          :to="{ name: 'order-new', query: { table: selected.table.id } }">{{ t('ops.newOrder') }}</RouterLink>
         <RouterLink v-if="selected.account?.own && auth.can('orders:serve')" class="el-button"
           :to="{ name: 'order-tickets', params: { id: selected.account.id } }">{{ t('kitchen.orderTickets') }}</RouterLink>
         <RouterLink v-if="selected.account?.status === 'SERVED' && auth.can('payments:view') && auth.can('orders:view')" class="el-button"

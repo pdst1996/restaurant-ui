@@ -10,6 +10,7 @@ import { pinia } from '@/stores'
 import OperationState from '@/components/OperationState.vue'
 import NlsInput from '@/components/NlsInput.vue'
 import { cleanTranslations, type Translations } from '@/locales/nls'
+import { previewOrderNumber } from '@/composables/orderNumberPattern'
 
 type Field = [name: string, kind?: string, options?: (string | number)[]]
 const fields: Record<StoreSection, Field[]> = {
@@ -20,7 +21,7 @@ const fields: Record<StoreSection, Field[]> = {
   billing: [['taxIncluded', 'checkbox'], ['serviceRate', 'rate'], ['rounding', 'select', ['HALF_UP', 'HALF_EVEN', 'DOWN', 'UP']],
     ['tipRequired', 'checkbox']],
   payments: [['partial', 'checkbox'], ['split', 'checkbox'], ['discountLimit', 'rate']],
-  orders: [['prefix'], ['folioFormat', 'select', ['CLIENT', 'UUID']], ['requireTable', 'checkbox'], ['requireCustomer', 'checkbox'],
+  orders: [['requireTable', 'checkbox'], ['requireCustomer', 'checkbox'],
     ['allowAfterServed', 'checkbox'], ['cancelReasonRequired', 'checkbox']],
   kitchen: [['automatic', 'checkbox'], ['preparationMinutes', 'minutes'], ['lateMinutes', 'minutes'], ['sound', 'checkbox']],
   tables: [['enabled', 'checkbox'], ['releaseOnPayment', 'checkbox'], ['occupancyMinutes', 'minutes']],
@@ -54,6 +55,9 @@ const hours = computed(() => draft.value?.hours.days as Hours | undefined)
 const methods = computed(() => draft.value?.payments.methods as Partial<Record<PaymentMethod, Provider>> | undefined)
 const methodLabels = computed(() => draft.value?.payments.labels as Partial<Record<PaymentMethod, Translations>> | undefined)
 const enabledTypes = computed(() => draft.value?.orders.types as string[] | undefined)
+const folioPreview = computed(() => draft.value && previewOrderNumber(draft.value.orders.order_number_pattern,
+  String(snapshot.value?.settings.general.timeZone ?? 'UTC')))
+const invalidFolio = computed(() => section.value === 'orders' && !folioPreview.value)
 const previewAmount = computed(() => {
   if (!draft.value) return ''
   const regional = draft.value.regional as Regional
@@ -69,7 +73,7 @@ const { load, loading, error } = useQuery(async () => {
 })
 
 async function save() {
-  if (!editable.value || saving.value || !active.value || !snapshot.value || !draft.value) return
+  if (!editable.value || saving.value || !active.value || !snapshot.value || !draft.value || invalidFolio.value) return
   failure.value = ''
   saving.value = true
   const current = section.value
@@ -207,6 +211,15 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', beforeUnload))
                 @change="methodLabelChange(method, $event)" />
             </template>
             <template v-if="section === 'orders' && enabledTypes">
+              <label class="field full">
+                {{ t('settings.fields.order_number_pattern') }}
+                <input v-model="draft.orders.order_number_pattern" maxlength="255" required
+                  :aria-invalid="invalidFolio" aria-describedby="folio-help folio-example" />
+              </label>
+              <p id="folio-help" class="full">{{ t('settings.folioHelp') }}</p>
+              <p id="folio-example" class="full" aria-live="polite">
+                {{ folioPreview ? t('settings.folioExample', { folio: folioPreview }) : t('errorCodes.INVALID_ORDER_NUMBER_PATTERN') }}
+              </p>
               <h3 class="full">{{ t('settings.fields.types') }}</h3>
               <label v-for="type in orderTypes" :key="type" class="field toggle">
                 {{ t('settings.options.' + type) }}
@@ -228,7 +241,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', beforeUnload))
             </template>
           </fieldset>
           <p v-if="hasChanges" aria-live="polite">{{ t('settings.unsaved') }}</p>
-          <el-button v-if="editable" type="primary" native-type="submit" :loading="saving" :disabled="!dirty(section)">
+          <el-button v-if="editable" type="primary" native-type="submit" :loading="saving" :disabled="!dirty(section) || invalidFolio">
             {{ t('settings.saveSection') }}
           </el-button>
         </form>

@@ -33,15 +33,18 @@ const router = createRouter({
       meta: { requiresAuth: true },
       children: [
         { path: '', name: 'home', component: HomeView },
-        { path: 'orders', name: 'orders', component: () => import('@/views/orders/OrderView.vue'), meta: { permissions: ['orders:view'] } },
-        { path: 'pos/new', name: 'pos', component: () => import('@/views/orders/PosView.vue'), props: route => ({ seedTable: Number(route.query.table) || undefined }), meta: { permissions: ['orders:create', 'orders:edit', 'items:view'] } },
+        { path: 'dashboard', name: 'dashboard', component: () => import('@/views/orders/DashboardView.vue'), meta: { permissions: ['orders:view'] } },
+        { path: 'orders', redirect: to => ({ name: 'dashboard', query: to.query, hash: to.hash }) },
+        { path: 'orders/new', name: 'order-new', component: () => import('@/views/orders/PosView.vue'), props: route => ({ seedTable: Number(route.query.table) || undefined }), meta: { permissions: ['orders:create', 'orders:edit', 'items:view'] } },
+        { path: 'orders/:id(\\d+)', name: 'order-edit', component: () => import('@/views/orders/PosView.vue'), props: route => ({ orderId: route.params.id }), meta: { permissions: ['orders:view', 'orders:edit'] } },
+        { path: 'pos/new', redirect: to => ({ name: 'order-new', query: to.query, hash: to.hash }) },
+        { path: 'pos/order/:orderId(\\d+)', redirect: to => ({ name: 'order-edit', params: { id: to.params.orderId }, query: to.query, hash: to.hash }) },
         { path: 'tables', name: 'table-plan', component: () => import('@/views/operations/TablePlanView.vue'), meta: { tablesAccess: true } },
         { path: 'cash/shifts', name: 'cash-shifts', component: () => import('@/views/operations/CashShiftView.vue'), meta: { anyPermission: ['shifts:open', 'shifts:close', 'shifts:view_all', 'cash:move'] } },
         { path: 'inventory', name: 'inventory', component: () => import('@/views/operations/InventoryView.vue'), meta: { anyPermission: ['inventory:view', 'inventory:manage'] } },
         { path: 'reports', name: 'reports', component: () => import('@/views/operations/ReportsView.vue'), meta: { anyPermission: ['reports:view', 'reports:view_own'] } },
         { path: 'order/:id(\\d+)/discounts', name: 'discounts', component: () => import('@/views/operations/DiscountView.vue'), props: true, meta: { permissions: ['discounts:apply'] } },
         { path: 'admin/audit', name: 'audit', component: () => import('@/views/admin/AuditView.vue'), meta: { permissions: ['audit:view'] } },
-        { path: 'pos/order/:orderId(\\d+)', name: 'pos-add', component: () => import('@/views/orders/PosView.vue'), props: true, meta: { permissions: ['orders:view', 'orders:edit', 'orders:update_status', 'items:view'] } },
         { path: 'kitchen', name: 'kitchen', component: () => import('@/views/operations/KitchenBoard.vue'), meta: { kitchenAccess: true } },
         { path: 'waiter', name: 'waiter', component: () => import('@/views/operations/OrderBoard.vue'), props: { mode: 'waiter' }, meta: { permissions: ['orders:view', 'orders:serve'] } },
         { path: 'waiter/:id(\\d+)', name: 'order-tickets', component: () => import('@/views/operations/OrderKitchenView.vue'), props: true, meta: { permissions: ['orders:view', 'orders:serve'] } },
@@ -78,16 +81,16 @@ router.beforeEach(async (to) => {
   if (to.meta.requiresAuth && !auth.checkSession()) {
     return { name: 'login', query: { redirect: to.fullPath } }
   }
-  if (to.name === 'orders' && auth.can('orders:prepare') && !['orders:serve', 'stations:manage',
+  if (to.name === 'dashboard' && auth.can('orders:prepare') && !['orders:serve', 'stations:manage',
     'payments:view', 'orders:edit', 'orders:assign'].some((permission) => auth.can(permission))) {
     return { name: 'kitchen' }
   }
   if ((to.meta.adminOnly && auth.user?.role?.name !== 'admin') ||
-      (to.meta.settingsAccess && !auth.can('settings:view') && !auth.can('settings:manage')) ||
-      (to.meta.kitchenAccess && !auth.can('orders:prepare') && !auth.can('stations:manage')) ||
-      (to.meta.tablesAccess && !auth.can('tables:view') && !auth.can('tables:manage')) ||
-      (to.meta.anyPermission && !to.meta.anyPermission.some((permission) => auth.can(permission))) ||
-      to.meta.permissions?.some((permission) => !auth.can(permission))) {
+    (to.meta.settingsAccess && !auth.can('settings:view') && !auth.can('settings:manage')) ||
+    (to.meta.kitchenAccess && !auth.can('orders:prepare') && !auth.can('stations:manage')) ||
+    (to.meta.tablesAccess && !auth.can('tables:view') && !auth.can('tables:manage')) ||
+    (to.meta.anyPermission && !to.meta.anyPermission.some((permission) => auth.can(permission))) ||
+    to.meta.permissions?.some((permission) => !auth.can(permission))) {
     return { name: 'forbidden' }
   }
 })

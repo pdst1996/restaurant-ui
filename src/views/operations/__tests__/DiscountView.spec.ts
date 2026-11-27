@@ -1,4 +1,4 @@
-import { flushPromises, mount } from '@vue/test-utils'
+import { flushPromises, mount, RouterLinkStub } from '@vue/test-utils'
 import ElementPlus from 'element-plus'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { discountApi } from '@/api/discounts'
@@ -26,8 +26,9 @@ it('requests the manager only when the server requires approval, and clears the 
     expect(body.approval).toEqual({ identifier: 'supervisor', password: 'test-password' })
     return { ...state, total: 75, discount: 25, orderDiscount: 25, scope: 'ORDER' }
   })
-  const view = mount(DiscountView, { props: { id: '12' }, global: { plugins: [ElementPlus, i18n], stubs: ['RouterLink'] } })
+  const view = mount(DiscountView, { props: { id: '12' }, global: { plugins: [ElementPlus, i18n], stubs: { RouterLink: RouterLinkStub } } })
   await flushPromises()
+  expect(view.getComponent(RouterLinkStub).props('to')).toEqual({ name: 'dashboard' })
   expect(view.find('input[type=password]').exists()).toBe(false)
   await view.get('input[type=number]').setValue('25')
   await view.get('textarea').setValue('Promotion')

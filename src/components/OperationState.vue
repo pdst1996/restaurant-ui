@@ -11,10 +11,12 @@ const { t, errorText } = useOperations()
     <el-alert :title="errorText(error)" type="error" :closable="false" show-icon />
     <el-button class="retry" @click="$emit('retry')">{{ t('common.retry') }}</el-button>
   </div>
-  <el-empty v-else-if="empty" :description="t('ops.empty')" />
+  <el-empty v-else-if="empty" :description="t('ops.empty')" :image-size="70" />
   <slot v-else />
 </template>
 
 <style scoped>
-.retry { margin-top: .75rem; }
+.retry {
+  margin-top: .75rem;
+}
 </style>

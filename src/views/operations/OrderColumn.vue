@@ -6,6 +6,7 @@ import { useOperations, usePaged } from '@/composables/useOperations'
 import { useAuthStore } from '@/stores/auth'
 import { pinia } from '@/stores'
 import OperationState from '@/components/OperationState.vue'
+import { KnifeFork } from '@element-plus/icons-vue'
 
 const props = defineProps<{
   mode: 'kitchen' | 'waiter' | 'cash'
@@ -17,7 +18,6 @@ defineEmits<{
   change: [order: OrderResponse, status: OrderStatus]
   cancel: [order: OrderResponse]
   history: [order: OrderResponse]
-  edit: [order: OrderResponse]
 }>()
 const auth = useAuthStore(pinia)
 const { t, money, date, text } = useOperations()
@@ -34,7 +34,7 @@ function next(order: OrderResponse): OrderStatus | undefined {
     if (order.status === 'PREPARING') return 'READY'
   }
   if (props.mode === 'waiter' && order.user?.id === auth.user?.id &&
-      order.status === 'READY' && !order.items?.some((item) => item.kitchenTicketId) && canTransition('orders:serve')) return 'SERVED'
+    order.status === 'READY' && !order.items?.some((item) => item.kitchenTicketId) && canTransition('orders:serve')) return 'SERVED'
 }
 </script>
 
@@ -44,34 +44,49 @@ function next(order: OrderResponse): OrderStatus | undefined {
     <OperationState :loading="loading" :error="error" :empty="!rows.length" @retry="load">
       <el-card v-for="order in rows" :key="order.id" shadow="never" class="board-card">
         <h3>{{ order.orderNumber }}</h3>
-        <p>{{ order.togo ? t('ops.takeaway') : order.table?.tableName ?? t('ops.noTable') }} · {{ date(order.createdAt) }}</p>
+        <el-tag type="primary">
+          <p><el-icon>
+              <KnifeFork />
+            </el-icon>{{ order.togo ? t('ops.takeaway') : order.table?.tableName ?? t('ops.noTable') }} </p>
+        </el-tag>
+        · {{
+          date(order.createdAt)
+        }}
+
         <p v-if="order.customer">{{ order.customer }}</p>
         <p v-if="mode === 'cash'">{{ money(order.total, order.currency, order.decimals) }}</p>
         <ul v-if="mode === 'kitchen' && order.items?.length">
           <li v-for="line in order.items" :key="line.id">
             {{ line.quantity }} × {{ name(line.item?.displayName, line.item?.sku) }}
             <span v-if="line.size"> · {{ name(line.size.displayName, line.size.sizeKey) }}</span>
-            <span v-for="attr in line.attributes" :key="attr.id"> · {{ name(attr.displayName, attr.attributeKey) }}</span>
+            <span v-for="attr in line.attributes" :key="attr.id"> · {{ name(attr.displayName, attr.attributeKey)
+              }}</span>
             <span v-if="line.notes"> — {{ line.notes }}</span>
           </li>
         </ul>
         <p v-if="mode === 'kitchen' && (order.allergies?.length || order.otherAllergies)" class="allergies">
           {{ t('ops.allergies') }}:
-          {{ [...(order.allergies?.map(a => name(a.displayName, a.allergyKey)) ?? []), order.otherAllergies].filter(Boolean).join(', ') }}
+          {{[...(order.allergies?.map(a => name(a.displayName, a.allergyKey)) ?? []),
+          order.otherAllergies].filter(Boolean).join(', ')}}
         </p>
         <p v-if="order.notes">{{ order.notes }}</p>
         <div class="ops-actions">
-          <el-button v-if="next(order)" type="primary" size="small" :disabled="saving" @click="$emit('change', order, next(order)!)">
+          <el-button v-if="next(order)" type="primary" size="small" :disabled="saving"
+            @click="$emit('change', order, next(order)!)">
             {{ t('ops.transition.' + next(order)) }}
           </el-button>
-          <RouterLink v-if="mode === 'cash' && order.id" class="el-button el-button--primary el-button--small"
-            :to="{ name: 'checkout', params: { id: order.id } }">{{ t(order.status === 'PAID' ? 'ops.receipt' : 'ops.checkout') }}</RouterLink>
-          <el-button v-if="mode === 'waiter' && auth.can('orders:edit')" size="small" :disabled="saving"
-            @click="$emit('edit', order)">{{ t('ops.edit') }}</el-button>
-          <RouterLink v-if="order.id && (mode === 'waiter' || (mode === 'cash' && auth.can('orders:reopen_paid') && auth.can('orders:serve')))"
-            :to="{ name: 'order-tickets', params: { id: order.id } }" class="el-button el-button--small">{{ t('kitchen.orderTickets') }}</RouterLink>
-          <el-button v-if="mode === 'waiter' && auth.can('orders:cancel')" size="small" type="danger" plain :disabled="saving"
-            @click="$emit('cancel', order)">{{ t('ops.cancelOrder') }}</el-button>
+          <RouterLink v-if="mode === 'cash' && order.id" class="el-button el-button--primary el-button--large"
+            size="large" :to="{ name: 'checkout', params: { id: order.id } }">{{ t(order.status === 'PAID' ?
+              'ops.receipt' :
+              'ops.checkout') }}</RouterLink>
+          <RouterLink v-if="mode === 'waiter' && order.id && auth.can('orders:edit')" class="el-button el-button--small"
+            :to="{ name: 'order-edit', params: { id: order.id } }">{{ t('ops.edit') }}</RouterLink>
+          <RouterLink
+            v-if="order.id && (mode === 'waiter' || (mode === 'cash' && auth.can('orders:reopen_paid') && auth.can('orders:serve')))"
+            :to="{ name: 'order-tickets', params: { id: order.id } }" class="el-button el-button--small">{{
+              t('kitchen.orderTickets') }}</RouterLink>
+          <el-button v-if="mode === 'waiter' && auth.can('orders:cancel')" size="small" type="danger" plain
+            :disabled="saving" @click="$emit('cancel', order)">{{ t('ops.cancelOrder') }}</el-button>
           <el-button size="small" text @click="$emit('history', order)">{{ t('ops.history') }}</el-button>
         </div>
       </el-card>
@@ -82,12 +97,57 @@ function next(order: OrderResponse): OrderStatus | undefined {
 </template>
 
 <style scoped>
-.board-column { min-width: 0; padding: .75rem; border-radius: .75rem; background: var(--el-fill-color-light); }
-.board-column h2 { display: flex; align-items: center; justify-content: space-between; font-size: 1rem; gap: .5rem; }
-.board-card { margin-top: .65rem; }
-.board-card h3 { margin: 0; overflow-wrap: anywhere; }
-.board-card p, .board-card ul { margin: .45rem 0; overflow-wrap: anywhere; }
-.board-card ul { padding-inline-start: 1.2rem; }
-.board-card .ops-actions { margin: .75rem 0 0; gap: .35rem; }
-.allergies { color: var(--el-color-danger); font-weight: 600; }
+.board-column {
+  min-width: 0;
+  min-height: 270px;
+
+  --card-accent: var(--app-login-accent);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  width: 100%;
+  padding: 8px 20px 15px 20px;
+  border: 1px solid var(--app-border);
+  border-radius: 10px;
+  background: var(--el-fill-color-light);
+  box-shadow: 0 8px 24px rgb(84 45 29 / 5%);
+}
+
+.board-column h2 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 1rem;
+  gap: .5rem;
+}
+
+.board-card {
+  margin-top: .65rem;
+}
+
+.board-card h3 {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.board-card p,
+.board-card ul {
+  margin: .45rem 0;
+  overflow-wrap: anywhere;
+}
+
+.board-card ul {
+  padding-inline-start: 1.2rem;
+}
+
+.board-card .ops-actions {
+  margin: .75rem 0 0;
+  gap: .35rem;
+}
+
+.allergies {
+  color: var(--el-color-danger);
+  font-weight: 600;
+}
 </style>

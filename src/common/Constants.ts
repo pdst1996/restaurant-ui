@@ -16,4 +16,4 @@ export function isLanguage(value: unknown): value is Language {
 }
 export const VAR_LOADING = "isAppLoading";
 export const VAR_LOADING_FC = "isAppLoadingFC";
-export const FALLBACK_IMG = '/images/item_not_found.png';
+export const FALLBACK_IMG = '/images/img_plate.png';

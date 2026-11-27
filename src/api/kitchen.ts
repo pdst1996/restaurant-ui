@@ -19,8 +19,10 @@ export type KitchenBoard = { tickets: Ticket[]; lateMinutes: number; preparation
 export type Cook = { id: number; name: string }
 
 export const kitchenApi = {
-  board: (params: { stationId?: number; status?: TicketStatus; page: number }) =>
-    http.get<KitchenBoard>('/kitchen/board', { params }).then((r) => r.data),
+  board: ({ stationId, statuses, page }: { stationId?: number; statuses: TicketStatus[]; page: number }) =>
+    http.get<KitchenBoard>('/kitchen/board', {
+      params: { stationId, status: statuses.join(',') || undefined, page },
+    }).then((r) => r.data),
   myStations: () => http.get<Station[]>('/kitchen/my-stations').then((r) => r.data),
   stations: () => http.get<Station[]>('/kitchen/stations').then((r) => r.data),
   cooks: () => http.get<Cook[]>('/kitchen/cooks').then((r) => r.data),

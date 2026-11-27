@@ -1,9 +1,10 @@
-import { flushPromises, mount } from '@vue/test-utils'
+import { flushPromises, mount, RouterLinkStub } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import ElementPlus from 'element-plus'
 import i18n, { setLocale } from '@/locales'
 import PosView from '../PosView.vue'
 import { posApi } from '@/api/pos'
+import { kitchenApi } from '@/api/kitchen'
 import { itemPath, operations } from '@/api/operations'
 
 vi.mock('vue-router', () => ({ onBeforeRouteLeave: vi.fn<() => void>() }))
@@ -11,11 +12,17 @@ vi.mock('@/stores/auth', () => ({
   useAuthStore: () => ({ user: { id: 5 }, token: null, can: () => true, isAuthenticated: true }),
 }))
 vi.mock('@/api/pos', () => ({
-  posApi: { quote: vi.fn<typeof posApi.quote>(), save: vi.fn<typeof posApi.save>(), waiters: vi.fn<typeof posApi.waiters>() },
+  posApi: { quote: vi.fn<typeof posApi.quote>(), save: vi.fn<typeof posApi.save>(), waiters: vi.fn<typeof posApi.waiters>(),
+    editor: vi.fn<typeof posApi.editor>() },
 }))
 vi.mock('@/api/operations', () => ({
-  itemPath: '/item/items', operations: { list: vi.fn<typeof operations.list>() },
+  itemPath: '/item/items', operations: { list: vi.fn<typeof operations.list>(), updateOrder: vi.fn<typeof operations.updateOrder>() },
 }))
+vi.mock('@/api/kitchen', () => ({ kitchenApi: {
+  quote: vi.fn<typeof kitchenApi.quote>(), add: vi.fn<typeof kitchenApi.add>(), send: vi.fn<typeof kitchenApi.send>(),
+} }))
+const mountPos = (props: { orderId?: string; seedTable?: number } = {}) =>
+  mount(PosView, { props, global: { plugins: [ElementPlus, i18n], stubs: { RouterLink: RouterLinkStub } } })
 
 describe('POS catalog and ticket', () => {
   beforeEach(() => {
@@ -25,14 +32,21 @@ describe('POS catalog and ticket', () => {
     vi.mocked(operations.list).mockImplementation(async (path) => path === itemPath ? [
       { id: 1, sku: 'pizza', displayName: { en: 'Pizza' }, price: 10, available: true, sizes: [{ id: 2 }] },
       { id: 2, sku: 'salad', displayName: { en: 'Salad' }, price: 8, available: false, sizes: [{ id: 2 }] },
-    ] as never : [])
+    ] as never : path === '/table/tables' ? [{ id: 9, tableName: 'T9' }] as never : [])
     vi.mocked(posApi.waiters).mockResolvedValue([{ id: 5, name: 'Alex' }])
     vi.mocked(posApi.quote).mockResolvedValue({ total: 10, subtotal: 10, currency: 'USD', decimals: 2 })
+  })
+
+  it('links back to the dashboard', async () => {
+    const wrapper = mountPos()
+    await flushPromises()
+
+    expect(wrapper.getComponent(RouterLinkStub).props('to')).toEqual({ name: 'dashboard' })
+    wrapper.unmount()
   })
   afterEach(() => vi.useRealTimers())
 
   it('keeps the catalog node and scroll position while adding and restoring a draft', async () => {
-    const mountPos = () => mount(PosView, { global: { plugins: [ElementPlus, i18n], stubs: ['RouterLink'] } })
     const wrapper = mountPos()
     await flushPromises()
     const scroll = wrapper.get<HTMLElement>('[data-testid="catalog-scroll"]').element
@@ -51,5 +65,72 @@ describe('POS catalog and ticket', () => {
     await flushPromises()
     expect(restored.get('.line-top').text()).toContain('Pizza')
     restored.unmount()
+  })
+
+  it('creates via POS with the seeded table and shows the assigned folio', async () => {
+    vi.mocked(posApi.save).mockResolvedValue({ id: 31, orderNumber: 'ORD-20261126-001' })
+    const wrapper = mountPos({ seedTable: 9 })
+    await flushPromises()
+    await wrapper.get('.product').trigger('click')
+    await vi.waitFor(() => expect(wrapper.get('.actions button').attributes('disabled')).toBeUndefined())
+    await wrapper.get('.actions button').trigger('click')
+    await flushPromises()
+    expect(posApi.save).toHaveBeenCalledWith(expect.objectContaining({
+      tableId: 9, send: false, expectedTotal: 10, lines: [expect.objectContaining({ itemId: 1, quantity: 1 })],
+    }))
+    expect(wrapper.get('.saved').text()).toContain('ORD-20261126-001')
+    wrapper.unmount()
+  })
+
+  it('loads existing items, table, ticket status and totals, and saves order details separately', async () => {
+    const data = {
+      order: { id: 19, orderNumber: 'ORD-20261126-003', user: { id: 5 }, status: 'OPEN' as const,
+        table: { id: 8, tableName: 'T8' }, items: [{ id: 22, quantity: 2, unitPrice: 10, kitchenTicketId: 31,
+          item: { displayName: { en: 'Existing dish' } } }], customer: 'Ana', notes: 'No ice' },
+      tickets: [{ id: 31, folio: 'ORD-20261126-003-1-BAR', status: 'PREPARING' }] as Awaited<ReturnType<typeof posApi.editor>>['tickets'],
+      totals: { total: 20, subtotal: 20, tax: 0, currency: 'USD', decimals: 2 },
+    }
+    vi.mocked(posApi.editor).mockResolvedValue(data)
+    vi.mocked(operations.updateOrder).mockImplementation(async (_id, update) => {
+      data.order = { ...data.order, customer: update.customer ?? '' }
+      return data.order
+    })
+    const wrapper = mountPos({ orderId: '19' })
+    await flushPromises()
+    expect(wrapper.get('h1').text()).toBe('ORD-20261126-003')
+    expect(wrapper.get('.saved-line').text()).toContain('2 × Existing dish')
+    expect(wrapper.get('.saved-line').text()).toContain('Preparing')
+    expect(wrapper.get('.table-picks [aria-pressed="true"]').text()).toContain('T8')
+    expect(wrapper.get('.ticket-total').text()).toContain('20.00')
+    await wrapper.findAll('.details input').find(input => (input.element as HTMLInputElement).value === 'Ana')!.setValue('Luis')
+    await wrapper.findAll('button').find(button => button.text() === 'Save order details')!.trigger('click')
+    await flushPromises()
+    expect(operations.updateOrder).toHaveBeenCalledExactlyOnceWith(19, expect.objectContaining({
+      customer: 'Luis', waiterId: 5, type: 'TABLE', tableId: 8, notes: 'No ice',
+    }))
+    expect(wrapper.get('.saved-line').text()).toContain('2 × Existing dish')
+    expect(posApi.save).not.toHaveBeenCalled()
+    expect(kitchenApi.add).not.toHaveBeenCalled()
+    wrapper.unmount()
+  })
+
+  it('requires a reason when adding items to reopen a paid order', async () => {
+    vi.mocked(posApi.editor).mockResolvedValue({
+      order: { id: 19, orderNumber: 'PAID-19', user: { id: 5 }, status: 'PAID' }, tickets: [], totals: { total: 20 },
+    })
+    vi.mocked(kitchenApi.quote).mockResolvedValue({ total: 30 })
+    vi.mocked(kitchenApi.add).mockResolvedValue({ id: 19, status: 'PREPARING' })
+    const wrapper = mountPos({ orderId: '19' })
+    await flushPromises()
+    await wrapper.get('.product').trigger('click')
+    await vi.waitFor(() => expect(kitchenApi.quote).toHaveBeenCalled())
+    const reopen = wrapper.findAll('button').find(button => button.text() === 'Reopen and send add-on')!
+    expect(reopen.attributes('disabled')).toBeDefined()
+    const inputs = wrapper.findAll('.details input')
+    await inputs[inputs.length - 1]!.setValue('Extra coffee')
+    await reopen.trigger('click')
+    await flushPromises()
+    expect(kitchenApi.add).toHaveBeenCalledExactlyOnceWith(19, expect.any(Array), 30, 'Extra coffee')
+    wrapper.unmount()
   })
 })

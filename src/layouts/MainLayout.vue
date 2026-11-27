@@ -9,7 +9,7 @@ import Menu from '@/components/Menu.vue'
     </header>
 
     <el-main class="main-content">
-      <RouterView :key="$route.name === 'pos-add' ? $route.path : undefined" />
+      <RouterView :key="$route.name === 'order-edit' || $route.name === 'order-new' ? $route.path : undefined" />
     </el-main>
   </el-container>
 </template>

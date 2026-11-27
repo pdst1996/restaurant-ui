@@ -1,5 +1,6 @@
 import http from '@/api/http'
 import type { components } from '@/api/api'
+import type { OrderType } from './pos'
 import type { CategoryRequest, CategoryResponse, ItemRequest, ItemResponse, ItemSizeRequest, ItemSizeResponse, OrderResponse, UserResponse } from '@/api/types'
 
 type Schemas = components['schemas']
@@ -22,6 +23,10 @@ export const operations = {
   list: <T>(path: string, params: Query = {}) => http.get<T[]>(path, { params }).then((res) => res.data),
   count: (path: string, params: Query = {}) => http.get<number>(path + '/count', { params }).then((res) => res.data),
   order: (id: number) => http.get<OrderResponse[]>(orderPath, { params: { id } }).then((res) => res.data[0]),
+  updateOrder: (id: number, body: {
+    waiterId: number; type: OrderType; tableId?: number; customer?: string; notes?: string
+    allergyIds: number[]; otherAllergies?: string
+  }) => http.put<OrderResponse>(orderPath + '/' + id, body).then((res) => res.data),
   history: (id: number) => http.get<HistoryEntry[]>(orderPath + '/' + id + '/history').then((res) => res.data),
   change: (id: number, status: OrderStatus) => http.post<OrderResponse>(orderPath + '/' + id + '/status', { status }).then((res) => res.data),
   cancel: (id: number, reason: string) => http.post<OrderResponse>(orderPath + '/' + id + '/cancel', { reason }).then((res) => res.data),

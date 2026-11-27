@@ -5,8 +5,8 @@ import { ref } from 'vue'
 import type { OrderResponse, UserResponse } from '@/api/types'
 import APICallsProvider from '@/common/APICallsProvider'
 import DataTable from '@/components/DataTable.vue'
-import CreateOrderView from '../CreateOrderView.vue'
-import OrderView from '../OrderView.vue'
+import DashboardView from '../DashboardView.vue'
+import i18n from '@/locales'
 
 vi.mock('@/common/APICallsProvider', () => ({
   default: { getOrders: vi.fn<typeof APICallsProvider.getOrders>() },
@@ -18,6 +18,7 @@ vi.mock('vue-router', () => ({ useRouter: () => ({ push: navigate }) }))
 
 const orders: OrderResponse[] = Array.from({ length: 30 }, (_, index) => ({
   id: index + 1,
+  orderNumber: `ORD-20261126-${String(index + 1).padStart(3, '0')}`,
   customer: `Cliente ${index + 1}`,
   user: { id: index % 3 === 0 ? 7 : 8, fullName: index % 3 === 0 ? 'Poncho' : 'María' },
   total: 100,
@@ -40,11 +41,10 @@ beforeEach(() => {
       disconnect() {}
     },
   )
-  wrapper = mount(OrderView, {
+  wrapper = mount(DashboardView, {
     attachTo: document.body,
     global: {
       plugins: [ElementPlus],
-      stubs: { CreateOrderView: true },
     },
   })
 })
@@ -67,8 +67,9 @@ async function closeOrders() {
 }
 
 describe('Panel de órdenes', () => {
-  it('muestra tres tarjetas y deja las estadísticas al pie de la vista', () => {
-    expect(wrapper.findAll('.action-card')).toHaveLength(3)
+  it('muestra los accesos a los listados y deja las estadísticas al pie de la vista', () => {
+    expect(wrapper.find('.action-card--active').exists()).toBe(true)
+    expect(wrapper.find('.action-card--mine').exists()).toBe(true)
     expect(wrapper.findAll('.statistic-card')).toHaveLength(3)
     expect(wrapper.get('.orders-page').element.lastElementChild).toBe(
       wrapper.get('footer.statistics-section').element,
@@ -76,34 +77,13 @@ describe('Panel de órdenes', () => {
     expect(wrapper.getComponent(ElDialog).props('modelValue')).toBe(false)
   })
 
-  it('abre el POS para crear una orden sin usar el editor legado', async () => {
-    const form = wrapper.getComponent(CreateOrderView)
-    expect(form.props('modelValue')).toBe(false)
-    await wrapper.get('.action-card--create button').trigger('click')
-    expect(navigate).toHaveBeenCalledExactlyOnceWith({ name: 'pos' })
-    expect(form.props('modelValue')).toBe(false)
-    expect(form.props('orderToModify')).toBeUndefined()
-  })
-
   it.each(['active', 'mine'] as const)('abre Modificar con la fila del listado %s', async (view) => {
     const table = await openOrders(view)
     const selected = (table.props('data') as OrderResponse[])[0]
-    const editButton = table.findAll('button').find((button) => button.text() === 'Modificar')!
+    const editButton = table.findAll('button').find((button) => button.text() === i18n.global.t('ops.edit'))!
     await editButton.trigger('click')
-
-    const form = wrapper.getComponent(CreateOrderView)
-    expect(form.props('modelValue')).toBe(true)
-    expect(form.props('orderToModify')).toEqual(selected)
+    expect(navigate).toHaveBeenCalledExactlyOnceWith({ name: 'order-edit', params: { id: selected?.id } })
     expect(wrapper.getComponent(ElDialog).props('modelValue')).toBe(false)
-
-    vi.mocked(APICallsProvider.getOrders).mockClear()
-    form.vm.$emit('update:modelValue', false)
-    await flushPromises()
-    expect(APICallsProvider.getOrders).toHaveBeenCalledTimes(2)
-
-    await wrapper.get('.action-card--create button').trigger('click')
-    expect(navigate).toHaveBeenCalledExactlyOnceWith({ name: 'pos' })
-    expect(form.props('modelValue')).toBe(false)
   })
 
   it('abre las órdenes activas en un modal paginado y permite cerrarlo', async () => {
@@ -113,6 +93,7 @@ describe('Panel de órdenes', () => {
     expect(table.props('data')).toHaveLength(30)
     expect(table.props('showPagination')).toBe(true)
     expect(table.findAll('.el-table__body-wrapper .el-table__row')).toHaveLength(10)
+    expect(table.text()).toContain('ORD-20261126-001')
 
     await closeOrders()
     expect(wrapper.getComponent(ElDialog).props('modelValue')).toBe(false)
@@ -154,21 +135,7 @@ describe('Panel de órdenes', () => {
     expect(reopenedPersonalTable.props('pageSize')).toBe(20)
   })
 
-  it('bloquea el botón de nueva orden mientras se consulta o guarda', async () => {
-    const form = wrapper.getComponent(CreateOrderView)
-    form.vm.$emit('loading', true)
-    await flushPromises()
-    expect(wrapper.get('.action-card--create button').attributes('disabled')).toBeDefined()
-
-    form.vm.$emit('loading', false)
-    await flushPromises()
-    expect(wrapper.get('.action-card--create button').attributes('disabled')).toBeUndefined()
-  })
-
-  it('actualiza los listados cuando se crea una orden en la base de datos', async () => {
-    await flushPromises()
-    vi.mocked(APICallsProvider.getOrders).mockClear()
-    wrapper.getComponent(CreateOrderView).vm.$emit('created', { id: 31 })
+  it('consulta las órdenes al volver al listado', async () => {
     await flushPromises()
     expect(APICallsProvider.getOrders).toHaveBeenCalledTimes(2)
     expect(APICallsProvider.getOrders).toHaveBeenCalledWith({ waiterId: 7 })

@@ -4,6 +4,7 @@ import ElementPlus from 'element-plus'
 import KitchenBoard from '../KitchenBoard.vue'
 import { kitchenApi, type Ticket } from '@/api/kitchen'
 import i18n, { setLocale } from '@/locales'
+import { useKitchenUpdates } from '@/composables/useKitchenUpdates'
 
 vi.mock('@/api/kitchen', async (original) => {
   const actual = await original<typeof import('@/api/kitchen')>()
@@ -49,10 +50,16 @@ describe('Kitchen tickets', () => {
     expect(wrapper.text()).toContain('No salt')
     expect(wrapper.text()).toContain('Cancellation: Sold out')
     expect(wrapper.text()).toContain('Peanuts')
-    const [stationFilter, statusFilter] = wrapper.findAll('select')
-    await stationFilter!.setValue('5')
-    await statusFilter!.setValue('PENDING')
-    expect(kitchenApi.board).toHaveBeenLastCalledWith({ stationId: 5, status: 'PENDING', page: 0 })
+    await wrapper.get('select').setValue('5')
+    const [, pendingFilter, preparingFilter] = wrapper.findAll('.status-filters button')
+    await pendingFilter!.trigger('click')
+    await preparingFilter!.trigger('click')
+    expect(preparingFilter!.attributes('aria-pressed')).toBe('true')
+    const filters = { stationId: 5, statuses: ['PENDING', 'PREPARING'], page: 0 }
+    expect(kitchenApi.board).toHaveBeenLastCalledWith(filters)
+    vi.mocked(kitchenApi.board).mockClear()
+    vi.mocked(useKitchenUpdates).mock.lastCall![0]()
+    expect(kitchenApi.board).toHaveBeenLastCalledWith(filters)
     await wrapper.findAll('button').find((button) => button.text() === 'Start preparation')!.trigger('click')
     await flushPromises()
     expect(kitchenApi.change).toHaveBeenCalledExactlyOnceWith(10, 'PREPARING')

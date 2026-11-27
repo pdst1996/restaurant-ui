@@ -1,18 +1,16 @@
 <script lang="ts" setup>
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import {
   ArrowRight,
   CaretBottom,
   CaretTop,
   Food,
   Money,
-  Plus,
   Service,
   Tickets,
   User,
 } from '@element-plus/icons-vue'
 import DataTable from '@/components/DataTable.vue'
-import CreateOrderView from './CreateOrderView.vue'
 import type { FilterOrderRequest, OrderResponse } from '../../api/types.ts'
 import APICallsProvider from '@/common/APICallsProvider.ts'
 import { useAuth } from '@/composables/useAuth.ts'
@@ -27,7 +25,6 @@ const store = useStoreSettings()
 function showTotal(order: OrderResponse) {
   return formatMoney(order.total ?? 0, getLocale(), store.format?.regional, order.currency, order.decimals)
 }
-const canCreate = computed(() => can('orders:create') && can('orders:edit') && can('items:view'))
 
 // Table variables
 const activeOrders = ref<OrderResponse[]>([]);
@@ -37,12 +34,7 @@ const activeOrdersPageSize = ref(10)
 const waiterOrdersPage = ref(1)
 const waiterOrdersPageSize = ref(10)
 
-// Order variables
-const orderToModify = ref<OrderResponse>()
-
 // Modal variables
-const createOrderModal = ref(false)
-const isStartingOrder = ref(false)
 const ordersDialogVisible = ref(false)
 const ordersView = ref<'active' | 'mine'>('active')
 
@@ -82,21 +74,16 @@ function getHourFromTimestamp(date: string | undefined): string {
   )
 }
 
-function openNewOrder(): void {
-  if (!canCreate.value) return
-  void router.push({ name: 'pos' })
-}
-
 function canEdit(order: OrderResponse): boolean {
-  return can('orders:edit') && order.status !== 'PAID' && order.status !== 'CANCELLED' &&
+  return !!order.id && can('orders:edit') && order.status !== 'CANCELLED' &&
+    (order.status !== 'PAID' || (can('orders:reopen_paid') && can('orders:update_status') && can('items:view'))) &&
     (can('orders:assign') || order.user?.id === user.value?.id)
 }
 
 function editOrder(order: OrderResponse): void {
   if (!canEdit(order)) return
-  orderToModify.value = order
   ordersDialogVisible.value = false
-  createOrderModal.value = true
+  void router.push({ name: 'order-edit', params: { id: order.id } })
 }
 
 const ordersDialogTitle = computed(() =>
@@ -132,41 +119,19 @@ const openOrdersDialog = async (view: 'active' | 'mine'): Promise<void> => {
   ordersDialogVisible.value = true
 }
 
-watch(createOrderModal, (open) => {
-  if (open) return
-  orderToModify.value = undefined
-  void refreshTables()
-})
 </script>
 
 <template>
   <div class="orders-page">
     <header class="page-heading">
-      <span class="eyebrow">TODO LISTO PARA EL SERVICIO</span>
-      <h1>Órdenes</h1>
+      <span class="eyebrow">DATOS GENERALES DE LA TIENDA</span>
+      <h1>Dashboard</h1>
     </header>
 
     <section aria-label="Acciones de órdenes">
       <el-row :gutter="20" class="action-cards">
-        <el-col v-if="canCreate" :xs="24" :md="8">
-          <article class="action-card action-card--create">
-            <div class="action-card__top">
-              <el-icon class="action-card__icon" :size="28">
-                <Plus />
-              </el-icon>
-            </div>
-            <h2>{{ t('pos.title') }}</h2>
-            <p>{{ t('pos.intro') }}</p>
-            <el-button class="action-card__button" :loading="isStartingOrder" :disabled="isStartingOrder"
-              @click="openNewOrder">
-              {{ t('pos.title') }}
-              <el-icon>
-                <ArrowRight />
-              </el-icon>
-            </el-button>
-          </article>
-        </el-col>
-        <el-col :xs="24" :md="8">
+
+        <el-col :xs="24" :md="12">
           <article class="action-card action-card--active">
             <div class="action-card__top">
               <el-icon class="action-card__icon" :size="28">
@@ -184,7 +149,7 @@ watch(createOrderModal, (open) => {
             </el-button>
           </article>
         </el-col>
-        <el-col :xs="24" :md="8">
+        <el-col :xs="24" :md="12">
           <article class="action-card action-card--mine">
             <div class="action-card__top">
               <el-icon class="action-card__icon" :size="28">
@@ -298,11 +263,8 @@ watch(createOrderModal, (open) => {
     </footer>
   </div>
 
-  <CreateOrderView v-if="can('orders:edit')" v-model="createOrderModal" @loading="isStartingOrder = $event" @created="refreshTables"
-    :order-to-modify="orderToModify" />
-
-  <el-dialog v-model="ordersDialogVisible" :title="ordersDialogTitle" width="min(1100px, 94vw)" top="6vh"
-    class="orders-dialog" destroy-on-close>
+  <el-dialog v-model="ordersDialogVisible" :title="ordersDialogTitle" width="90%" top="6vh" class="orders-dialog"
+    destroy-on-close>
     <p class="dialog-description">
       {{
         ordersView === 'active'
@@ -313,17 +275,18 @@ watch(createOrderModal, (open) => {
     </p>
     <DataTable :key="ordersView" v-model:current-page="ordersPage" v-model:page-size="ordersPageSize"
       :data="visibleOrders" show-pagination stripe max-height="55vh">
+      <el-table-column prop="orderNumber" :label="t('orders.create.drafts.orderNumber')" min-width="155" />
       <el-table-column prop="table" label="Mesa" min-width="75">
         <template #default="scope">
           <span class="table-number-column">{{ (scope.row.table?.tableNumber !== undefined ? scope.row.table.tableNumber
             : '')
-            }}</span>
+          }}</span>
         </template>
       </el-table-column>
       <el-table-column prop="user" label="Cliente" min-width="75">
         <template #default="scope">
           <span class="table-number-column">{{ (scope.row.customer !== undefined ? scope.row.customer : '')
-            }}</span>
+          }}</span>
         </template>
       </el-table-column>
       <el-table-column label="Hora" min-width="85">
@@ -338,20 +301,22 @@ watch(createOrderModal, (open) => {
       <el-table-column v-if="ordersView === 'active'" prop="user" label="Mesero/a" min-width="75">
         <template #default="scope">
           <span class="table-number-column">{{ (scope.row.user?.fullName !== undefined ? scope.row.user.fullName : '')
-            }}</span>
+          }}</span>
         </template>
       </el-table-column>
       <el-table-column v-if="ordersView === 'active'" prop="server" label="Mesero/a" min-width="110" />
-      <el-table-column fixed="right" label="Acciones" min-width="120">
+      <el-table-column fixed="right" label="Acciones" min-width="220">
         <template #default="scope">
           <el-button v-if="canEdit(scope.row)" type="primary" round size="small" @click="editOrder(scope.row)">
-            Modificar
+            {{ t('ops.edit') }}
           </el-button>
-          <el-button v-if="can('discounts:apply') && scope.row.id && (canEdit(scope.row) || (scope.row.status === 'SERVED' && can('payments:create')))"
+          <el-button
+            v-if="can('discounts:apply') && scope.row.id && (canEdit(scope.row) || (scope.row.status === 'SERVED' && can('payments:create')))"
             round size="small" @click="router.push({ name: 'discounts', params: { id: scope.row.id } })">
             {{ t('discount.title') }}
           </el-button>
-          <el-button v-if="can('orders:serve') && scope.row.id && (can('orders:assign') || scope.row.user?.id === user?.id)"
+          <el-button
+            v-if="can('orders:serve') && scope.row.id && (can('orders:assign') || scope.row.user?.id === user?.id)"
             round size="small" @click="router.push({ name: 'order-tickets', params: { id: scope.row.id } })">
             {{ t('kitchen.orderTickets') }}
           </el-button>
@@ -363,8 +328,6 @@ watch(createOrderModal, (open) => {
       <el-button @click="ordersDialogVisible = false">Cerrar</el-button>
     </template>
   </el-dialog>
-
-
 </template>
 
 <style scoped>
