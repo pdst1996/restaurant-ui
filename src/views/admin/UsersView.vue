@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Close, EditPen, Plus, Search, Select } from '@element-plus/icons-vue'
 import { ref } from 'vue'
 import type { UserResponse } from '@/api/types'
 import { operations, rolePath, userPath, type Role, type UserUpdate } from '@/api/operations'
@@ -68,14 +69,14 @@ const listRoles = () => (roles.value ?? []).filter((r) => r.active || r.id === f
     <h1>{{ t('ops.users') }}</h1>
     <form class="ops-toolbar" @submit.prevent="search = searchText.trim()">
       <el-input v-model="searchText" :placeholder="t('ops.searchUsers')" :aria-label="t('ops.searchUsers')" clearable @clear="search = ''" />
-      <el-button native-type="submit">{{ t('ops.search') }}</el-button>
+      <el-button native-type="submit" :icon="Search" round plain>{{ t('ops.search') }}</el-button>
       <el-select v-model="active" :placeholder="t('ops.accountState')" :aria-label="t('ops.accountState')" clearable>
         <el-option :label="t('ops.active')" :value="true" /><el-option :label="t('ops.inactive')" :value="false" />
       </el-select>
       <el-select v-model="roleId" :placeholder="t('ops.role')" :aria-label="t('ops.role')" clearable :loading="rolesLoading">
         <el-option v-for="role in roles" :key="role.id" :label="role.name" :value="role.id!" />
       </el-select>
-      <el-button type="primary" :disabled="rolesLoading || !!rolesError" @click="open()">{{ t('ops.newUser') }}</el-button>
+      <el-button type="primary" :disabled="rolesLoading || !!rolesError" @click="open()" :icon="Plus" round>{{ t('ops.newUser') }}</el-button>
     </form>
     <OperationState v-if="rolesError" :loading="rolesLoading" :error="rolesError" @retry="loadRoles" />
     <OperationState :loading="loading" :error="error" :empty="!rows.length" @retry="load">
@@ -88,7 +89,7 @@ const listRoles = () => (roles.value ?? []).filter((r) => r.active || r.id === f
           <template #default="{ row }"><el-tag :type="row.active ? 'success' : 'info'">{{ t(row.active ? 'ops.active' : 'ops.inactive') }}</el-tag></template>
         </el-table-column>
         <el-table-column :label="t('ops.actions')" min-width="100">
-          <template #default="{ row }"><el-button text :disabled="rolesLoading || !!rolesError" @click="open(row)">{{ t('ops.edit') }}</el-button></template>
+          <template #default="{ row }"><el-button text :disabled="rolesLoading || !!rolesError" @click="open(row)" :icon="EditPen">{{ t('ops.edit') }}</el-button></template>
         </el-table-column>
       </el-table>
     </OperationState>
@@ -110,8 +111,8 @@ const listRoles = () => (roles.value ?? []).filter((r) => r.active || r.id === f
           <el-form-item v-if="editing" :label="t('ops.active')"><el-switch v-model="form.active" /></el-form-item>
         </div>
         <div class="ops-actions">
-          <el-button @click="dialog = false">{{ t('common.cancel') }}</el-button>
-          <el-button type="primary" native-type="submit" :loading="saving">{{ t('ops.save') }}</el-button>
+          <el-button @click="dialog = false" :icon="Close" round plain>{{ t('common.cancel') }}</el-button>
+          <el-button type="primary" native-type="submit" :loading="saving" :icon="Select" round>{{ t('ops.save') }}</el-button>
         </div>
       </el-form>
     </el-dialog>

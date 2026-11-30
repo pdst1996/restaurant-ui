@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ArrowLeft, ArrowRight, Refresh, Select, VideoPlay } from '@element-plus/icons-vue'
 import { computed, onMounted, onScopeDispose, ref, watch } from 'vue'
 import { kitchenApi, ticketStatuses, type Ticket, type TicketStatus } from '@/api/kitchen'
 import { useMutation, useOperations, useQuery } from '@/composables/useOperations'
@@ -88,21 +89,20 @@ onScopeDispose(() => {
     <h1>{{ t('ops.kitchen') }}</h1>
     <div class="filters">
       <label>{{ t('kitchen.station') }}
-        <select v-model="station">
-          <option :value="undefined">{{ t('kitchen.all') }}</option>
-          <option v-for="entry in stations.value.value" :key="entry.id" :value="entry.id">{{ entry.label }}</option>
-        </select>
+        <el-select v-model="station" clearable :placeholder="t('kitchen.all')" :value-on-clear="() => undefined">
+          <el-option v-for="entry in stations.value.value" :key="entry.id" :value="entry.id" :label="entry.label" />
+        </el-select>
       </label>
-      <button type="button" class="el-button" @click="refresh">{{ t('ops.refresh') }}</button>
-      <button v-if="data?.sound" type="button" class="el-button" :aria-pressed="soundOn" @click="toggleSound">{{ t('kitchen.sound') }}</button>
+      <el-button @click="refresh" :icon="Refresh" round plain>{{ t('ops.refresh') }}</el-button>
+      <el-button v-if="data?.sound" :aria-pressed="soundOn" @click="toggleSound" round plain>{{ t('kitchen.sound') }}</el-button>
     </div>
     <fieldset class="status-filters">
       <legend>{{ t('kitchen.state') }}</legend>
-      <button type="button" class="el-button" :class="{ 'el-button--primary': !statuses.length }"
-        :aria-pressed="!statuses.length" @click="statuses = []">{{ t('kitchen.all') }}</button>
-      <button v-for="entry in ticketStatuses" :key="entry" type="button" class="el-button"
-        :class="{ 'el-button--primary': statuses.includes(entry) }" :aria-pressed="statuses.includes(entry)"
-        @click="toggleStatus(entry)">{{ t('kitchen.status.' + entry) }}</button>
+      <el-button :type="!statuses.length ? 'primary' : 'default'"
+        :aria-pressed="!statuses.length" @click="statuses = []" round>{{ t('kitchen.all') }}</el-button>
+      <el-button v-for="entry in ticketStatuses" :key="entry"
+        :type="statuses.includes(entry) ? 'primary' : 'default'" :aria-pressed="statuses.includes(entry)"
+        @click="toggleStatus(entry)" round>{{ t('kitchen.status.' + entry) }}</el-button>
     </fieldset>
     <p v-if="data">{{ t('kitchen.timing', { target: data.preparationMinutes, late: data.lateMinutes }) }}</p>
     <p v-if="stations.value.value?.length === 0">{{ t('kitchen.noAssignment') }}</p>
@@ -111,17 +111,17 @@ onScopeDispose(() => {
       <div class="tickets" :aria-busy="board.loading.value">
         <KitchenTicketCard v-for="ticket in tickets" :key="ticket.id" :ticket="ticket" :paper-mm="data?.paperMm ?? 80"
           :elapsed="elapsed(ticket)" :late="delayed(ticket)">
-          <button v-if="auth.can('orders:prepare') && ticket.status === 'PENDING'" type="button" class="el-button el-button--primary"
-            :disabled="saving" @click="move(ticket, 'PREPARING')">{{ t('kitchen.start') }}</button>
-          <button v-if="auth.can('orders:prepare') && ticket.status === 'PREPARING'" type="button" class="el-button el-button--primary"
-            :disabled="saving" @click="move(ticket, 'READY')">{{ t('kitchen.ready') }}</button>
+          <el-button v-if="auth.can('orders:prepare') && ticket.status === 'PENDING'"
+            :disabled="saving" @click="move(ticket, 'PREPARING')" type="primary" :icon="VideoPlay" round>{{ t('kitchen.start') }}</el-button>
+          <el-button v-if="auth.can('orders:prepare') && ticket.status === 'PREPARING'"
+            :disabled="saving" @click="move(ticket, 'READY')" type="primary" :icon="Select" round>{{ t('kitchen.ready') }}</el-button>
         </KitchenTicketCard>
       </div>
     </OperationState>
     <nav v-if="page || tickets.length === 50" class="filters" :aria-label="t('kitchen.pages')">
-      <button type="button" class="el-button" :disabled="page === 0" @click="page--">{{ t('kitchen.previous') }}</button>
+      <el-button :disabled="page === 0" @click="page--" :icon="ArrowLeft" round plain>{{ t('kitchen.previous') }}</el-button>
       <span>{{ page + 1 }}</span>
-      <button type="button" class="el-button" :disabled="tickets.length < 50" @click="page++">{{ t('kitchen.next') }}</button>
+      <el-button :disabled="tickets.length < 50" @click="page++" :icon="ArrowRight" round plain>{{ t('kitchen.next') }}</el-button>
     </nav>
   </section>
 </template>
@@ -129,10 +129,10 @@ onScopeDispose(() => {
 <style scoped>
 .filters { display: flex; flex-wrap: wrap; align-items: end; gap: .65rem; margin: .75rem 0; }
 .filters label { display: grid; gap: .25rem; }
-.filters button, .filters select { min-height: 44px; margin: 0; }
+.filters .el-button { margin: 0; }
+.filters .el-select { min-width: min(100%, 11rem); }
 .status-filters { display: flex; flex-wrap: wrap; gap: .4rem; padding: 0; margin: .75rem 0; border: 0; }
 .status-filters legend { margin-bottom: .25rem; }
-.status-filters button { min-height: 44px; margin: 0; }
-.filters select { padding: .4rem; color: var(--el-text-color-primary); background: var(--el-bg-color); border: 1px solid var(--el-border-color); border-radius: .35rem; }
+.status-filters .el-button { margin: 0; }
 .tickets { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: .75rem; align-items: start; }
 </style>

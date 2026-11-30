@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { EditPen, Refresh } from '@element-plus/icons-vue'
 import { ref, computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { isAxiosError } from 'axios'
@@ -117,11 +118,11 @@ defineExpose({ refresh: loadAll, onStatusEvent })
 </script>
 
 <template>
-  <el-button v-if="canEdit && props.editMode" :disabled="busy || !loaded" @click="editing = !editing">
+  <el-button v-if="canEdit && props.editMode" :disabled="busy || !loaded" @click="editing = !editing" :icon="EditPen" round plain>
     {{ t(editing ? 'ops.leaveFloorEdit' : 'ops.editFloor') }}
   </el-button>
 
-  <el-button v-if="!loaded && !loading" :disabled="busy" @click="loadAll">{{ t('common.retry') }}</el-button>
+  <el-button v-if="!loaded && !loading" :disabled="busy" @click="loadAll" :icon="Refresh" round plain>{{ t('common.retry') }}</el-button>
 
   <div v-loading="loading" style="height: 80vh">
     <FloorplanView v-if="loaded" v-model="floorId" :mode="(editing && canEdit && props.editMode) ? 'edit' : 'read'"

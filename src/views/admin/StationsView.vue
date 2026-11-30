@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Close, EditPen, Plus, Select, User } from '@element-plus/icons-vue'
 import { computed, ref, watch } from 'vue'
 import { kitchenApi, type Station, type StationInput } from '@/api/kitchen'
 import { useOperations, useMutation, useQuery } from '@/composables/useOperations'
@@ -60,7 +61,7 @@ async function applyUsers() {
   <section class="ops-page station-admin">
     <header class="ops-toolbar">
       <h1>{{ t('kitchen.stations') }}</h1>
-      <button type="button" class="el-button el-button--primary" @click="open()">{{ t('kitchen.newStation') }}</button>
+      <el-button @click="open()" type="primary" :icon="Plus" round>{{ t('kitchen.newStation') }}</el-button>
     </header>
     <el-alert v-if="failure && !showForm && !assigning" :title="failure" type="error" :closable="false" show-icon />
     <OperationState :loading="loading" :error="error" :empty="!list?.length" @retry="load">
@@ -70,10 +71,10 @@ async function applyUsers() {
           <p>{{ station.code }} · {{ station.displayOrder }} · {{ t(station.active ? 'ops.active' : 'ops.inactive') }}</p>
           <p v-if="station.code === 'DEFAULT'">{{ t('kitchen.defaultStation') }}</p>
           <div class="actions">
-            <button type="button" class="el-button" @click="open(station)">{{ t('ops.edit') }}</button>
-            <button type="button" class="el-button" @click="editStaff(station)">{{ t('kitchen.staff') }}</button>
-            <button v-if="station.active && station.code !== 'DEFAULT'" type="button" class="el-button el-button--danger is-plain"
-              :disabled="saving" @click="deactivate(station)">{{ t('kitchen.deactivate') }}</button>
+            <el-button @click="open(station)" :icon="EditPen" round plain>{{ t('ops.edit') }}</el-button>
+            <el-button @click="editStaff(station)" :icon="User" round plain>{{ t('kitchen.staff') }}</el-button>
+            <el-button v-if="station.active && station.code !== 'DEFAULT'"
+              :disabled="saving" @click="deactivate(station)" type="danger" :icon="Close" round plain>{{ t('kitchen.deactivate') }}</el-button>
           </div>
         </article>
       </div>
@@ -81,12 +82,16 @@ async function applyUsers() {
     <el-dialog v-model="showForm" :title="t(editing ? 'ops.edit' : 'kitchen.newStation')" width="min(94vw, 33rem)">
       <form class="station-form" @submit.prevent="save">
         <NlsInput v-model="form.name" :label="t('kitchen.stationName')" :default-language="language" :maxlength="80" required :disabled="saving" />
-        <label>{{ t('kitchen.stationCode') }} <input v-model="form.code" maxlength="24" required :disabled="!!editing || saving" /></label>
-        <label>{{ t('kitchen.color') }} <input v-model="form.color" type="color" :disabled="saving" /></label>
-        <label>{{ t('kitchen.displayOrder') }} <input v-model.number="form.displayOrder" type="number" min="0" max="9999" required :disabled="saving" /></label>
-        <label class="check"><input v-model="form.active" type="checkbox" :disabled="form.code === 'DEFAULT' || saving" /> {{ t('ops.active') }}</label>
+        <label>{{ t('kitchen.stationCode') }} <el-input v-model="form.code" maxlength="24" required :disabled="!!editing || saving" /></label>
+        <div class="station-color">
+          <span>{{ t('kitchen.color') }}</span>
+          <el-color-picker :model-value="form.color" :disabled="saving" :aria-label="t('kitchen.color')"
+            @update:model-value="form.color = $event || form.color" />
+        </div>
+        <label>{{ t('kitchen.displayOrder') }} <el-input v-model.number="form.displayOrder" type="number" min="0" max="9999" required :disabled="saving" /></label>
+        <el-checkbox v-model="form.active" :disabled="form.code === 'DEFAULT' || saving">{{ t('ops.active') }}</el-checkbox>
         <p v-if="validation || failure" role="alert">{{ validation || failure }}</p>
-        <button class="el-button el-button--primary" type="submit" :disabled="saving">{{ t('ops.save') }}</button>
+        <el-button native-type="submit" :disabled="saving" type="primary" :icon="Select" round>{{ t('ops.save') }}</el-button>
       </form>
     </el-dialog>
     <el-dialog :model-value="!!assigning" :title="t('kitchen.staff') + ' · ' + (assigning?.label ?? '')" width="min(94vw, 34rem)"
@@ -94,14 +99,14 @@ async function applyUsers() {
       <p>{{ t('kitchen.staffHint') }}</p>
       <OperationState :loading="assignment.loading.value || staff.loading.value" :error="assignment.error.value || staff.error.value"
         :empty="!staff.value.value?.length" @retry="assigning && editStaff(assigning)">
-        <label v-for="cook in staff.value.value" :key="cook.id" class="check member">
-          <input v-model="selected" type="checkbox" :value="cook.id" :disabled="saving" /> {{ cook.name }}
-        </label>
+        <el-checkbox-group v-model="selected" :disabled="saving" :aria-label="t('kitchen.staff')" class="members">
+          <el-checkbox v-for="cook in staff.value.value" :key="cook.id" :value="cook.id">{{ cook.name }}</el-checkbox>
+        </el-checkbox-group>
       </OperationState>
       <p v-if="failure" role="alert">{{ failure }}</p>
       <template #footer>
-        <button class="el-button el-button--primary" type="button" :disabled="saving || assignment.loading.value || staff.loading.value
-          || !!assignment.error.value || !!staff.error.value" @click="applyUsers">{{ t('ops.save') }}</button>
+        <el-button :disabled="saving || assignment.loading.value || staff.loading.value
+          || !!assignment.error.value || !!staff.error.value" @click="applyUsers" type="primary" :icon="Select" round>{{ t('ops.save') }}</el-button>
       </template>
     </el-dialog>
   </section>
@@ -114,8 +119,7 @@ async function applyUsers() {
 .actions { display: flex; flex-wrap: wrap; gap: .5rem; }
 .actions button { margin: 0; }
 .station-form { display: grid; gap: .75rem; }
-.station-form > label { display: grid; gap: .3rem; }
-.station-form input, button { min-height: 44px; }
-.station-form input { color: var(--el-text-color-primary); background: var(--el-bg-color); border: 1px solid var(--el-border-color); }
-.station-form .check, .check { display: flex; gap: .45rem; align-items: center; min-height: 44px; }
+.station-form > label:not(.el-checkbox) { display: grid; gap: .3rem; }
+.station-color { display: flex; gap: .75rem; align-items: center; }
+.members { display: flex; flex-wrap: wrap; }
 </style>

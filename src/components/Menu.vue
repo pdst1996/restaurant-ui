@@ -93,7 +93,7 @@ function handleLogout() {
         <el-switch v-model="isDark" class="theme-switch" inline-prompt :active-icon="MoonNight" :inactive-icon="Sunny"
           :aria-label="t('theme.switchLabel')" :title="isDark ? t('theme.dark') : t('theme.light')" />
         <locale-selector />
-        <el-button type="primary" plain @click="handleLogout">
+        <el-button type="primary" round plain @click="handleLogout">
           <template #icon>
             <Icon icon="mdi:logout" width="1em" />
           </template>
@@ -131,7 +131,7 @@ function handleLogout() {
       <el-switch v-model="isDark" class="theme-switch theme-switch--mobile" inline-prompt :active-icon="MoonNight"
         :inactive-icon="Sunny" :aria-label="t('theme.switchLabel')"
         :title="isDark ? t('theme.dark') : t('theme.light')" />
-      <el-button type="danger" plain @click="handleLogout">
+      <el-button type="danger" round plain @click="handleLogout">
         <el-icon>
           <SwitchButton />
         </el-icon>

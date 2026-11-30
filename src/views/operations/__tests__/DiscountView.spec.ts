@@ -35,7 +35,7 @@ it('requests the manager only when the server requires approval, and clears the 
   await view.get('form').trigger('submit')
   await flushPromises()
   expect(view.text()).toContain('Manager approval')
-  await view.get('input[autocomplete=off]:not([type=password])').setValue('supervisor')
+  await view.get('fieldset input[type=text]').setValue('supervisor')
   await view.get('input[type=password]').setValue('test-password')
   await view.get('form').trigger('submit')
   await flushPromises()

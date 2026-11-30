@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { onBeforeRouteLeave } from 'vue-router'
+import { onBeforeRouteLeave, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { itemPath, operations, type Balance } from '@/api/operations'
 import { posApi, type OrderType, type PosLine } from '@/api/pos'
-import { kitchenApi } from '@/api/kitchen'
+import { kitchenApi, type Ticket, type TicketStatus } from '@/api/kitchen'
 import type { AllergyResponse, CategoryResponse, ItemResponse, OrderResponse, TableResponse } from '@/api/types'
 import OperationState from '@/components/OperationState.vue'
 import { useOperations, useQuery } from '@/composables/useOperations'
@@ -15,7 +15,8 @@ import { useAuthStore } from '@/stores/auth'
 import Search from '@/components/Search.vue'
 import { FALLBACK_IMG } from '@/common/Constants'
 import Utils from '@/common/Utils'
-import { Select, ShoppingCart } from '@element-plus/icons-vue'
+import { Back, Close, CreditCard, Delete, Dish, EditPen, Minus, Plus, Position, PriceTag, Refresh, Select, Setting, ShoppingCart } from '@element-plus/icons-vue'
+import SaveIcon from '~icons/material-symbols/save'
 
 type Line = PosLine & { key: string }
 type Details = { type: OrderType; tableId?: number; waiterId?: number; customer: string; notes: string; allergyIds: number[]; otherAllergies: string }
@@ -30,7 +31,8 @@ const orderTypes = computed(() => store.format?.orderTypes ?? ['TABLE', 'TAKEOUT
 const blankDetails = (): Details => ({
   type: orderTypes.value[0] ?? 'TABLE', waiterId: auth.user?.id, customer: '', notes: '', allergyIds: [], otherAllergies: '',
 })
-const newDraft = (): Draft => ({ ...blankDetails(), id: crypto.randomUUID(), lines: [] })
+const router = useRouter()
+const newDraft = (): Draft => ({ ...blankDetails(), id: crypto.randomUUID(), lines: [], type: 'TABLE' })
 function restore(): Draft {
   try {
     const value = JSON.parse(sessionStorage.getItem(storageKey.value) ?? 'null') as Draft | null
@@ -44,6 +46,7 @@ if (props.seedTable && !targetId.value && orderTypes.value.includes('TABLE')) {
   draft.value.tableId = props.seedTable
 }
 const mobileTicket = ref(false)
+const ticketPanels = ref(['pending-items', 'details'])
 const search = ref('')
 const categoryId = ref<number>(0)
 const saving = ref(false)
@@ -53,8 +56,24 @@ const reopenReason = ref('')
 const editor = useQuery(() => targetId.value != null ? posApi.editor(targetId.value) : Promise.resolve(undefined))
 const targetOrder = computed(() => editor.error.value ? undefined : editor.value.value?.order)
 const existingItems = computed(() => targetOrder.value?.items ?? [])
-const tickets = computed(() => editor.value.value?.tickets ?? [])
+const tickets = computed(() => targetOrder.value ? editor.value.value?.tickets ?? [] : [])
 const ticketById = computed(() => new Map(tickets.value.map(ticket => [ticket.id, ticket])))
+const kitchenRounds = computed(() => {
+  const rounds = new Map<number, Ticket[]>()
+  for (const ticket of tickets.value) {
+    const round = rounds.get(ticket.round)
+    if (round) round.push(ticket)
+    else rounds.set(ticket.round, [ticket])
+  }
+  return [...rounds].sort(([first], [second]) => first - second)
+})
+const ticketTagType = {
+  PENDING: 'info', PREPARING: 'warning', READY: 'success', DELIVERED: 'success', CANCELLED: 'danger',
+} as const satisfies Record<TicketStatus, string>
+const savedLines = computed(() => existingItems.value.map(line => ({
+  line,
+  status: line.cancellationReason ? 'CANCELLED' as const : ticketById.value.get(line.kitchenTicketId ?? -1)?.status,
+})))
 const reopening = computed(() => targetOrder.value?.status === 'PAID')
 const owned = computed(() => !!targetOrder.value && (auth.can('orders:assign') || auth.user?.id === targetOrder.value.user?.id))
 const canSend = computed(() => auth.can('orders:update_status') && auth.can('orders:edit'))
@@ -69,6 +88,7 @@ const editDetails = ref<Details>(blankDetails())
 const originalDetails = ref('')
 const detailsDirty = computed(() => !!originalDetails.value && JSON.stringify(editDetails.value) !== originalDetails.value)
 const details = computed(() => targetId.value != null ? editDetails.value : draft.value)
+
 const detailTypes = computed(() => targetOrder.value?.type && !orderTypes.value.includes(targetOrder.value.type)
   ? [targetOrder.value.type, ...orderTypes.value] : orderTypes.value)
 function readDetails(order: OrderResponse) {
@@ -116,14 +136,15 @@ const allergyOptions = useQuery(() => operations.list<AllergyResponse>('/allergy
 const allergies = computed(() => {
   const options = allergyOptions.value.value ?? []
   return [...options, ...(targetOrder.value?.allergies ?? []).filter(entry => !options.some(option => option.id === entry.id))]
+    .filter(allergy => allergy.id != null)
 })
 const itemById = computed(() => new Map(catalog.value.value?.items.map((item) => [item.id, item])))
-const name = (item?: ItemResponse) => text(item?.displayName, item?.sku ?? '—')
+const name = (item?: ItemResponse) => text(item?.displayName, item?.name ?? item?.sku ?? '—')
 const available = (item: ItemResponse) => Boolean(item.available && item.id && item.sizes?.some((s) => s.id))
 const filtered = computed(() => {
   const query = search.value.trim().toLocaleLowerCase()
   return (catalog.value.value?.items ?? []).filter((item) =>
-    (categoryId.value == 0 || item.categoryId === categoryId.value) &&
+    (categoryId.value === 0 || item.categoryId === categoryId.value) &&
     (!query || [name(item), item.sku, text(item.descriptionTranslations, item.description)]
       .some((value) => value?.toLocaleLowerCase().includes(query))),
   )
@@ -133,6 +154,7 @@ const quantities = computed(() => {
   draft.value.lines.forEach((line) => byItem.set(line.itemId, (byItem.get(line.itemId) ?? 0) + line.quantity))
   return byItem
 })
+const itemQuantity = (itemId?: number) => itemId == null ? 0 : quantities.value.get(itemId) ?? 0
 const count = computed(() => draft.value.lines.reduce((sum, line) => sum + line.quantity, 0))
 const ticketCount = computed(() => count.value + existingItems.value.reduce((sum, line) =>
   sum + (line.cancellationReason ? 0 : line.quantity ?? 0), 0))
@@ -202,7 +224,7 @@ const totals = computed(() => quoteFingerprint.value === fingerprint.value && qu
 const quoteMoney = (amount?: number) => amount == null ? '—' : money(amount, totals.value?.currency, totals.value?.decimals)
 
 function add(item: ItemResponse) {
-  if (saving.value || !available(item)) return
+  if (saving.value || !targetAllowed.value || !available(item)) return
   const sizeId = item.sizes?.find((size) => size.id)?.id
   const itemId = item.id
   if (!sizeId || !itemId) return
@@ -256,9 +278,6 @@ async function save(send: boolean) {
   }
 }
 
-function getItemQuantityInOrder(itemId: number): string | number {
-  return quantities.value.get(itemId ?? 0) || '';
-}
 async function updateDetails() {
   const id = targetId.value
   const value = editDetails.value
@@ -285,6 +304,9 @@ async function dispatch() {
   } catch (error) { failure.value = errorText(error) }
   finally { saving.value = false }
 }
+function isButtonBack(): boolean {
+  return auth.can('orders:view') && window.history.state?.back;
+}
 onBeforeRouteLeave(async () => !auth.isAuthenticated ||
   ((!detailsDirty.value || await confirm(t('pos.discardDetails'))) &&
     (!dirty.value || draftStored || await confirm(t('pos.discardPrompt')))))
@@ -305,30 +327,40 @@ onBeforeUnmount(() => { quoteVersion++; window.clearTimeout(timer) })
   <section class="ops-page pos">
     <header class="ops-toolbar pos-title">
       <h1>{{ targetOrder?.orderNumber ?? t(targetId != null ? 'pos.details' : 'pos.title') }}</h1>
-      <RouterLink v-if="targetOrder && auth.can('orders:serve')" class="el-button"
-        :to="{ name: 'order-tickets', params: { id: targetId } }">{{ t('kitchen.orderTickets') }}</RouterLink>
-      <button v-if="targetId != null" type="button" :disabled="saving || editor.loading.value" @click="editor.load()">{{
-        t('ops.refresh') }}</button>
+      <div class="pos-toolbar-actions">
+        <el-button v-if="isButtonBack()" @click="router.back()" :icon="Back" round plain>
+          {{ t('ops.orderBack') }}
+        </el-button>
+        <el-button v-if="targetId != null" type="primary" :icon="Refresh" round plain :disabled="saving"
+          :loading="editor.loading.value" @click="editor.load()">
+          {{ t('ops.refresh') }}
+        </el-button>
+      </div>
     </header>
     <p v-if="editor.error.value" role="alert">{{ errorText(editor.error.value) }}</p>
     <p v-else-if="editor.loading.value && !targetOrder" role="status">{{ t('pos.loadingOrder') }}</p>
     <div v-if="saved" class="saved" role="status">
       <span>{{ t('pos.savedOrder', { folio: saved.orderNumber }) }}</span>
-      <RouterLink v-if="targetId == null && saved.id && auth.can('orders:view') && auth.can('orders:edit')"
-        class="el-button" :to="{ name: 'order-edit', params: { id: saved.id } }">{{ t('ops.edit') }}</RouterLink>
-      <RouterLink v-if="saved.id && auth.can('discounts:apply')" class="el-button"
-        :to="{ name: 'discounts', params: { id: saved.id } }">{{ t('discount.title') }}</RouterLink>
-      <RouterLink v-if="saved.id && auth.can('payments:view')" class="el-button"
-        :to="{ name: 'checkout', params: { id: saved.id } }">{{ t(saved.status === 'SERVED' ? 'ops.checkout' :
-          'pos.viewCheckout') }}</RouterLink>
-      <button type="button" @click="saved = undefined">{{ t('pos.dismiss') }}</button>
+      <el-button v-if="targetId == null && saved.id && auth.can('orders:view') && auth.can('orders:edit')"
+        tag="router-link" :to="{ name: 'order-edit', params: { id: saved.id } }" :icon="EditPen" round plain>
+        {{ t('ops.edit') }}
+      </el-button>
+      <el-button v-if="saved.id && auth.can('discounts:apply')" tag="router-link"
+        :to="{ name: 'discounts', params: { id: saved.id } }" :icon="PriceTag" round plain>
+        {{ t('discount.title') }}
+      </el-button>
+      <el-button v-if="saved.id && auth.can('payments:view')" tag="router-link"
+        :to="{ name: 'checkout', params: { id: saved.id } }" :icon="CreditCard" type="primary" round>
+        {{ t(saved.status === 'SERVED' ? 'ops.checkout' : 'pos.viewCheckout') }}
+      </el-button>
+      <el-button circle :icon="Close" :aria-label="t('pos.dismiss')" @click="saved = undefined" />
     </div>
     <div class="pos-grid" :aria-busy="saving">
       <article class="catalog">
         <div class="catalog-controls">
-          <Search v-model="search" id="item-search" />
-          <div class="category-list" :aria-label="t('pos.catalog')">
-            <el-radio-group v-model="categoryId" size="large" fill="#409eff">
+          <Search v-model="search" :placeholder="t('pos.search')" />
+          <div class="category-list">
+            <el-radio-group v-model="categoryId" :aria-label="t('pos.catalog')">
               <el-radio-button :label="t('pos.all')" :value="0" />
               <el-radio-button v-for="category in categories" :key="category.id" :label="text(category.displayName,
                 category.categoryKey)" :value="category.id" />
@@ -339,29 +371,27 @@ onBeforeUnmount(() => { quoteVersion++; window.clearTimeout(timer) })
           <OperationState :loading="catalog.loading.value" :error="catalog.error.value" :empty="!filtered.length"
             @retry="catalog.load">
             <div class="products">
-              <el-card v-for="item in filtered" :key="item.id" class="item-card"
-                :disabled="saving || !available(item) || !targetAllowed" shadow="hover">
+              <el-card v-for="item in filtered" :key="item.id ?? item.sku" class="item-card" shadow="hover">
                 <div class="item-image-container">
-                  <el-image :src="Utils.getItemImage(item)" fit="cover" class="item-image">
+                  <el-image :src="Utils.getItemImage(item)" fit="cover" class="item-image" alt="">
                     <template #error>
-                      <img :src="FALLBACK_IMG" :alt="Utils.getNlsMessageString(item.displayName, '')"
-                        class="fallback-image" />
+                      <img :src="FALLBACK_IMG" alt="" class="fallback-image" />
                     </template>
                   </el-image>
 
                   <Transition name="badge-pop">
-                    <div v-if="getItemQuantityInOrder(item.id) > 0" class="item-counter">
-                      {{ getItemQuantityInOrder(item.id) }}
+                    <div v-if="itemQuantity(item.id)" class="item-counter">
+                      {{ itemQuantity(item.id) }}
                     </div>
                   </Transition>
                 </div>
 
                 <div class="item-information">
-                  <div class="item-title" :title="Utils.getNlsMessageString(item.displayName, '')">
-                    {{ Utils.getNlsMessageString(item.displayName, '') }}
+                  <div class="item-title" :title="name(item)">
+                    {{ name(item) }}
                   </div>
                   <div class="item-description">
-                    {{ item.description || ' ' }}
+                    {{ text(item.descriptionTranslations, item.description) }}
                   </div>
                 </div>
 
@@ -371,15 +401,9 @@ onBeforeUnmount(() => { quoteVersion++; window.clearTimeout(timer) })
                     {{ Utils.getItemPrice(item) }}
                   </div>
 
-                  <!-- <el-button v-if="item.id !== undefined" circle class="remove-item-button"
-                    :aria-label="t('orders.create.removeProduct')" :disabled="false" @click.stop="">
-                    <span class="minus-icon">-</span>
-                  </el-button> -->
-
-                  <el-button circle class="add-item-button" :aria-label="t('orders.create.addProduct')"
-                    :disabled="false" @click.stop="add(item)">
-                    <span class="plus-icon">+</span>
-                  </el-button>
+                  <el-button circle type="primary" :icon="Plus" class="add-item-button"
+                    :aria-label="`${t('orders.create.addProduct')}: ${name(item)}`"
+                    :disabled="saving || !available(item) || !targetAllowed" @click="add(item)" />
                 </div>
               </el-card>
 
@@ -391,180 +415,188 @@ onBeforeUnmount(() => { quoteVersion++; window.clearTimeout(timer) })
       <article id="pos-ticket" class="ticket" :class="{ 'mobile-open': mobileTicket }">
         <div class="ticket-header">
           <h2>{{ t('pos.ticket') }}</h2>
-          <el-tag type="success">
-            <p v-if="targetOrder?.status">{{ t('ops.status.' + targetOrder.status) }}</p>
-          </el-tag>
-          <el-badge :value="ticketCount" class="item" style="margin-top: 10px">
-            <el-icon style="font-size: 2em">
-              <ShoppingCart />
-            </el-icon>
-          </el-badge>
-          <button class="mobile-close" type="button" @click="mobileTicket = false">{{ t('pos.closeTicket') }}</button>
+          <div class="ticket-header-actions">
+            <el-tag v-if="targetOrder?.status" type="info" round>{{ t('ops.status.' + targetOrder.status) }}</el-tag>
+            <el-badge :value="ticketCount" :hidden="!ticketCount" class="cart-badge">
+              <el-icon :size="24">
+                <ShoppingCart />
+              </el-icon>
+            </el-badge>
+            <el-button class="mobile-close" circle :icon="Close" :aria-label="t('pos.closeTicket')"
+              @click="mobileTicket = false" />
+          </div>
         </div>
         <div class="ticket-scroll">
-          <el-collapse style="width: 100%;" expand-icon-position="left" :v-model="'1'">
-            <el-collapse-item title="Detalles de la orden" name="1" collapsed="true">
-              <el-form v-if="targetId == null || targetOrder" class="details"
-                :disabled="saving || (targetId != null && !editable)" label-position="left" label-width="auto">
-
-                <el-row>
-                  <el-col :span="13">
-                    <label class="field-label">
-                      {{ t('pos.type') }}
-                    </label>
+          <el-collapse v-model="ticketPanels" class="ticket-panels" expand-icon-position="left">
+            <el-collapse-item v-if="targetId == null || targetOrder" :title="t('pos.details')" name="details"
+              data-testid="order-details">
+              <el-form class="details" :disabled="saving || (targetId != null && !editable)" label-position="top"
+                @submit.prevent>
+                <div class="details-grid">
+                  <el-form-item :label="t('pos.type')" class="order-type-field">
                     <el-radio-group v-model="details.type" class="type-radio-group">
-                      <el-radio-button v-for="type in detailTypes" :key="type" :value="type" border>
+                      <el-radio-button v-for="type in detailTypes" :key="type" :value="type">
                         {{ t('settings.options.' + type) }}
                       </el-radio-button>
                     </el-radio-group>
-                  </el-col>
-                  <el-col :span="1"></el-col>
-                  <el-col :span="10">
-                    <label class="field-label">
-                      {{ t('pos.waiter') }}
-                    </label>
-                    <el-select v-model="details.waiterId" :disabled="!auth.can('orders:assign')" style="width: 100%">
+                  </el-form-item>
+                  <el-form-item :label="t('pos.waiter')">
+                    <el-select v-model="details.waiterId"
+                      :disabled="!auth.can('orders:assign') || saving || (targetId != null && !editable)">
                       <el-option v-for="waiter in waiters" :key="waiter.id" :value="waiter.id" :label="waiter.name" />
                     </el-select>
-                  </el-col>
-                </el-row>
-                <el-row style="margin-top: 10px;">
-                  <el-col :span="10" v-if="details.type === 'TABLE' && store.format?.tablesEnabled !== false">
-                    <label class="field-label">
-                      {{ t('pos.table') }}
-                    </label>
-                    <p v-if="unavailableTable" role="alert">{{ t('errorCodes.TABLE_UNAVAILABLE') }}</p>
-                    <el-select v-model="details.tableId" style="width: 100%" :placeholder="t('tables.freeTables')">
+                  </el-form-item>
+                  <el-form-item v-if="details.type === 'TABLE' && store.format?.tablesEnabled !== false"
+                    :label="t('pos.table')" :required="store.format?.requireTable" class="table-field"
+                    :error="unavailableTable ? t('errorCodes.TABLE_UNAVAILABLE') : undefined">
+                    <el-select v-model="details.tableId" :placeholder="t('tables.freeTables')"
+                      :clearable="!store.format?.requireTable">
                       <el-option v-for="seat in tables" :key="seat.id" :value="seat.id" :label="seat.tableName">
-                        <span style="float: left">{{ seat.tableName }}</span>
-                        <span style="
-                              float: right;
-                              color: var(--el-text-color-secondary);
-                              font-size: 13px;
-                            ">
-                          {{ seat.floor?.name }}
-                        </span></el-option>
-                      <template #append>
-                        <el-button type="primary">Primary</el-button>
-                      </template>
+                        <div class="table-option">
+                          <span>{{ seat.tableName }}</span>
+                          <small v-if="seat.floor?.name">{{ seat.floor.name }}</small>
+                        </div>
+                      </el-option>
                     </el-select>
-                  </el-col>
-                  <el-col :span="1"></el-col>
-                  <el-col :span="13">
-                    <label class="field-label">
-                      {{ t('pos.customer') }}
-                    </label>
+                  </el-form-item>
+                  <el-form-item :label="t('pos.customer')" :required="store.format?.requireCustomer"
+                    class="customer-field">
                     <el-input v-model="details.customer" :required="store.format?.requireCustomer" maxlength="255" />
-                  </el-col>
-                </el-row>
-                <el-row style="margin-top: 10px;">
-                  <el-collapse style="width: 100%;" expand-icon-position="left">
-                    <el-collapse-item :title="t('ops.allergies')" name="1">
-                      <summary>{{ t('ops.allergies') }}</summary>
-                      <p v-if="allergyOptions.error.value" role="alert">{{ errorText(allergyOptions.error.value) }}</p>
-                      <label v-for="allergy in allergies" :key="allergy.id" class="allergy-choice">
-                        <input v-model="details.allergyIds" type="checkbox" :value="allergy.id" />
+                  </el-form-item>
+                </div>
+                <el-collapse expand-icon-position="left">
+                  <el-collapse-item :title="t('ops.allergies')" name="allergies">
+                    <el-alert v-if="allergyOptions.error.value" :title="errorText(allergyOptions.error.value)"
+                      type="error" :closable="false" show-icon />
+                    <el-checkbox-group v-if="allergies.length" v-model="details.allergyIds" class="allergy-choices"
+                      :aria-label="t('ops.allergies')">
+                      <el-checkbox v-for="allergy in allergies" :key="allergy.id" :value="allergy.id">
                         {{ text(allergy.displayName, allergy.name ?? allergy.allergyKey) }}
-                      </label>
-                      <label>{{ t('orders.create.fields.otherAllergies') }}<input v-model="details.otherAllergies"
-                          maxlength="255" /></label>
-                    </el-collapse-item>
-                    <el-collapse-item :title="t('pos.orderNotes')" name="2">
-                      <el-input type="textarea" rows="4" v-model="details.notes" maxlength="255" />
-                    </el-collapse-item>
-                  </el-collapse>
-                </el-row>
-
-                <el-row style="margin-top: 10px;">
-                  <el-col :span="24" style="display: flex; justify-content: center;">
-                    <el-button style="margin-top: 5px;" v-if="editable" type="primary" round
-                      :disabled="!validDetails || !detailsDirty" @click="updateDetails">
-                      <el-icon><Select /></el-icon>&nbsp;
-                      {{
-                        t('pos.saveDetails') }}</el-button>
-                  </el-col>
-                </el-row>
+                      </el-checkbox>
+                    </el-checkbox-group>
+                    <el-form-item :label="t('orders.create.fields.otherAllergies')">
+                      <el-input v-model="details.otherAllergies" maxlength="255" />
+                    </el-form-item>
+                  </el-collapse-item>
+                  <el-collapse-item :title="t('pos.orderNotes')" name="notes">
+                    <el-input v-model="details.notes" type="textarea" :rows="4" maxlength="255"
+                      :aria-label="t('pos.orderNotes')" />
+                  </el-collapse-item>
+                </el-collapse>
+                <div class="details-save">
+                  <el-button style="margin-top: 5px;" v-if="editable" type="primary" round
+                    :disabled="!validDetails || !detailsDirty" @click="updateDetails">
+                    <el-icon><Select /></el-icon>&nbsp;
+                    {{
+                      t('pos.saveDetails') }}</el-button>
+                </div>
 
               </el-form>
             </el-collapse-item>
-          </el-collapse>
-          <el-collapse style="width: 100%;" expand-icon-position="left" :v-model="'1'">
-            <el-collapse-item :title="t('pos.savedItems')" name="1" collapsed="true">
-              <section v-if="targetOrder" class="existing-ticket">
-
-                <article v-for="line in existingItems" :key="line.id" class="line saved-line">
-                  <div class="line-top">
-                    <strong>{{ line.quantity }} × {{ name(line.item) }}</strong>
-                    <span>{{ money(line.unitPrice, targetOrder.currency, targetOrder.decimals) }} {{ t('pos.perUnit')
-                      }}</span>
+            <el-collapse-item v-if="targetOrder && savedLines.length" :title="t('pos.savedItems')" name="saved-items"
+              data-testid="saved-items">
+              <ul class="saved-lines">
+                <li v-for="{ line, status } in savedLines" :key="line.id" class="saved-line">
+                  <div class="saved-line-main">
+                    <strong class="saved-line-name">{{ line.quantity }} × {{ name(line.item) }}</strong>
+                    <span v-if="line.unitPrice != null" class="saved-line-price">
+                      {{ money(line.unitPrice, targetOrder.currency ?? totals?.currency, targetOrder.decimals ??
+                        totals?.decimals) }}
+                      <small>{{ t('pos.perUnit') }}</small>
+                    </span>
+                    <el-tag size="small" round :type="status ? ticketTagType[status] : 'info'">
+                      {{ status ? t('kitchen.status.' + status) : t(line.kitchenTicketId == null ? 'pos.notDispatched' :
+                        'pos.dispatched') }}
+                    </el-tag>
                   </div>
-                  <p v-if="line.size">{{ text(line.size.displayName, line.size.sizeKey) }}</p>
-                  <p v-for="attribute in line.attributes" :key="attribute.id">{{ text(attribute.displayName,
-                    attribute.attributeKey) }}</p>
-                  <p v-for="modifier in line.modifiers" :key="modifier.group + ':' + modifier.option">{{
-                    text(modifier.name,
-                      modifier.option) }}</p>
-                  <p v-if="line.notes">{{ line.notes }}</p>
-                  <p v-if="line.cancellationReason">{{ t('kitchen.cancelledLine', { reason: line.cancellationReason })
-                    }}
+                  <div v-if="line.size || line.attributes?.length || line.modifiers?.length || line.notes"
+                    class="saved-line-details">
+                    <span v-if="line.size">{{ text(line.size.displayName, line.size.sizeKey) }}</span>
+                    <span v-for="attribute in line.attributes" :key="attribute.id">
+                      {{ text(attribute.displayName, attribute.attributeKey) }}
+                    </span>
+                    <span v-for="modifier in line.modifiers" :key="modifier.group + ':' + modifier.option">
+                      {{ text(modifier.name, modifier.option) }}
+                    </span>
+                    <span v-if="line.notes">{{ line.notes }}</span>
+                  </div>
+                  <p v-if="line.cancellationReason" class="saved-line-cancellation">
+                    {{ t('kitchen.cancelledLine', { reason: line.cancellationReason }) }}
                   </p>
-                  <p v-else-if="line.kitchenTicketId != null && ticketById.get(line.kitchenTicketId)">
-                    {{ t('kitchen.status.' + ticketById.get(line.kitchenTicketId)?.status) }}
-                  </p>
-                  <p v-else>{{ t('pos.notDispatched') }}</p>
-                </article>
-                <h3 v-if="tickets.length">{{ t('kitchen.orderTickets') }}</h3>
-                <ul v-if="tickets.length">
-                  <li v-for="ticket in tickets" :key="ticket.id">{{ ticket.folio }} · {{ t('kitchen.status.' +
-                    ticket.status) }}</li>
-                </ul>
-              </section>
+                </li>
+              </ul>
             </el-collapse-item>
-          </el-collapse>
-          <el-collapse style="width: 100%;" expand-icon-position="left" :v-model="'1'"
-            v-if="targetId != null && draft.lines.length">
-            <el-collapse-item :title="t('pos.pendingItems')" name="1" collapsed="true">
-              <fieldset v-if="reopening && targetAllowed" class="details" :disabled="saving">
-                <legend>{{ t('kitchen.reopen') }}</legend>
-                <label>{{ t('ops.reason') }}<input v-model="reopenReason" maxlength="255" required /></label>
-              </fieldset>
-              <p v-if="targetOrder && !targetAllowed" role="status">{{ t('kitchen.addUnavailable') }}</p>
-              <p v-else-if="!draft.lines.length && (targetId == null || targetOrder)">{{ t('pos.empty') }}</p>
-              <article v-for="line in draft.lines" :key="line.key" class="">
-                <div class="line-top">
-                  <strong>{{ name(itemById.get(line.itemId)) }}</strong>
-                  <button type="button" :aria-label="t('pos.removeItem', { item: name(itemById.get(line.itemId)) })"
-                    :disabled="saving" @click="remove(line)">×</button>
-                </div>
-                <div class="line-buttons">
-                  <button type="button" :aria-label="t('pos.less')" :disabled="saving || line.quantity <= 1"
-                    @click="line.quantity--">−</button>
-                  <output :aria-label="t('pos.quantity')">{{ line.quantity }}</output>
-                  <button type="button" :aria-label="t('pos.more')" :disabled="saving || line.quantity >= 999"
-                    @click="line.quantity++">+</button>
-                  <button type="button" :aria-expanded="expandedLines.has(line.key)" @click="expandedLines.has(line.key)
-                    ? expandedLines.delete(line.key) : expandedLines.add(line.key)">{{ t('pos.options') }}</button>
-                </div>
-                <fieldset v-if="expandedLines.has(line.key)" class="options" :disabled="saving">
-                  <legend>{{ t('pos.options') }}</legend>
-                  <label>{{ t('pos.size') }}
-                    <select v-model="line.sizeId">
-                      <option v-for="size in itemById.get(line.itemId)?.sizes" :key="size.id" :value="size.id">{{
-                        text(size.displayName, size.sizeKey) }}</option>
-                    </select>
-                  </label>
-                  <label>{{ t('pos.lineNotes') }}<input v-model="line.notes" maxlength="255" /></label>
-                  <fieldset v-for="group in itemById.get(line.itemId)?.modifierGroups" :key="group.code">
-                    <legend>{{ text(group.name, group.code) }}</legend>
-                    <label v-for="option in group.options" :key="option.code" class="choice">
-                      <input type="checkbox"
-                        :checked="line.modifiers.some((m) => m.group === group.code && m.option === option.code)"
-                        @change="choose(line, group.code, option.code, group.multiple === true)" />
-                      {{ text(option.name, option.code) }} <span v-if="option.extra">+{{ money(option.extra) }}</span>
-                    </label>
-                  </fieldset>
-                </fieldset>
-              </article>
+            <el-collapse-item v-if="kitchenRounds.length" :title="t('kitchen.orderTickets')" name="kitchen-rounds"
+              data-testid="kitchen-rounds">
+              <div class="kitchen-rounds">
+                <section v-for="[round, entries] in kitchenRounds" :key="round" class="kitchen-round">
+                  <h3>{{ t(round === 1 ? 'kitchen.round' : 'kitchen.additional', { n: round }) }}</h3>
+                  <ul>
+                    <li v-for="ticket in entries" :key="ticket.id">
+                      <span>
+                        <strong v-if="ticket.station">{{ text(ticket.station.name, ticket.station.label) }}</strong>
+                        <span>{{ ticket.folio }}</span>
+                      </span>
+                      <el-tag :type="ticketTagType[ticket.status]" size="small" round>
+                        {{ t('kitchen.status.' + ticket.status) }}
+                      </el-tag>
+                    </li>
+                  </ul>
+                </section>
+                <el-button v-if="auth.can('orders:serve')" tag="router-link"
+                  :to="{ name: 'order-tickets', params: { id: targetId } }" :icon="Dish" type="primary" round plain>
+                  {{ t('pos.viewKitchenRounds') }}
+                </el-button>
+              </div>
+            </el-collapse-item>
+            <el-collapse-item v-if="targetId == null || draft.lines.length" :title="t('pos.pendingItems')"
+              name="pending-items" data-testid="pending-items">
+              <el-form label-position="top" :disabled="saving" @submit.prevent>
+                <el-form-item v-if="reopening && targetAllowed" :label="t('pos.reopenReason')" required>
+                  <el-input v-model="reopenReason" data-testid="reopen-reason" maxlength="255" required />
+                </el-form-item>
+                <p v-if="targetOrder && !targetAllowed" role="status">{{ t('kitchen.addUnavailable') }}</p>
+                <p v-else-if="!draft.lines.length">{{ t('pos.empty') }}</p>
+                <article v-for="line in draft.lines" :key="line.key" class="line">
+                  <div class="line-top">
+                    <strong>{{ name(itemById.get(line.itemId)) }}</strong>
+                    <el-button circle plain type="danger" :icon="Delete" size="small"
+                      :aria-label="t('pos.removeItem', { item: name(itemById.get(line.itemId)) })"
+                      @click="remove(line)" />
+                  </div>
+                  <div class="line-buttons">
+                    <el-button circle :icon="Minus" size="small" :aria-label="t('pos.less')"
+                      :disabled="saving || line.quantity <= 1" @click="line.quantity--" />
+                    <output :aria-label="t('pos.quantity')">{{ line.quantity }}</output>
+                    <el-button circle :icon="Plus" size="small" :aria-label="t('pos.more')"
+                      :disabled="saving || line.quantity >= 999" @click="line.quantity++" />
+                    <el-button round plain :icon="Setting" size="small" :aria-expanded="expandedLines.has(line.key)"
+                      @click="expandedLines.has(line.key) ? expandedLines.delete(line.key) : expandedLines.add(line.key)">
+                      {{ t('pos.options') }}
+                    </el-button>
+                  </div>
+                  <div v-if="expandedLines.has(line.key)" class="line-options">
+                    <el-form-item :label="t('pos.size')">
+                      <el-select v-model="line.sizeId">
+                        <el-option v-for="size in itemById.get(line.itemId)?.sizes" :key="size.id" :value="size.id"
+                          :label="text(size.displayName, size.sizeKey)" />
+                      </el-select>
+                    </el-form-item>
+                    <el-form-item :label="t('pos.lineNotes')">
+                      <el-input v-model="line.notes" maxlength="255" />
+                    </el-form-item>
+                    <fieldset v-for="group in itemById.get(line.itemId)?.modifierGroups" :key="group.code"
+                      class="modifier-group">
+                      <legend>{{ text(group.name, group.code) }}</legend>
+                      <el-checkbox v-for="option in group.options" :key="option.code"
+                        :model-value="line.modifiers.some((m) => m.group === group.code && m.option === option.code)"
+                        @change="choose(line, group.code, option.code, group.multiple === true)">
+                        {{ text(option.name, option.code) }} <span v-if="option.extra">+{{ money(option.extra) }}</span>
+                      </el-checkbox>
+                    </fieldset>
+                  </div>
+                </article>
+              </el-form>
             </el-collapse-item>
           </el-collapse>
         </div>
@@ -589,42 +621,34 @@ onBeforeUnmount(() => { quoteVersion++; window.clearTimeout(timer) })
             <span v-else-if="detailsDirty && count">{{ t('pos.saveDetailsFirst') }}</span>
           </div>
           <div class="actions">
-            <button v-if="quoteError" type="button" :disabled="saving" @click="scheduleQuote">{{ t('pos.requote')
-            }}</button>
-            <button v-if="targetId == null || targetAllowed" type="button" :disabled="!valid" @click="save(false)">{{
-              t(targetId
-                != null ? (reopening ? 'kitchen.confirmReopen' : 'kitchen.addItems') : store.format?.autoKitchen ?
-                'pos.saveAndSend'
-                : 'ops.save') }}</button>
-            <button v-if="targetId == null && canSend && !store.format?.autoKitchen" class="primary" type="button"
-              :disabled="!valid" @click="save(true)">{{ t('pos.send') }}</button>
-            <button v-if="canDispatch" class="primary" type="button" :disabled="saving || detailsDirty"
-              @click="dispatch">{{
-                t('pos.send') }}</button>
-            <button v-if="targetId == null || dirty" type="button" :disabled="saving || !dirty" @click="discard">{{
-              t('pos.discard') }}</button>
+            <el-button v-if="quoteError" round plain :icon="Refresh" :disabled="saving" @click="scheduleQuote">
+              {{ t('pos.requote') }}
+            </el-button>
+            <el-button v-if="targetId == null" type="button" :disabled="!valid" @click="save(false)" round plain
+              :icon="SaveIcon">{{
+                t(store.format?.autoKitchen ? 'pos.saveAndSend' : 'ops.save') }}</el-button>
+            <el-button v-else-if="targetAllowed" type="primary" round :icon="reopening ? Position : Position"
+              :disabled="!valid" @click="save(false)">
+              {{ t(reopening ? 'kitchen.confirmReopen' : 'kitchen.addItems') }}
+            </el-button>
+            <el-button v-if="targetId == null && canSend && !store.format?.autoKitchen" type="primary" round
+              :icon="Position" :disabled="!valid" @click="save(true)">{{ t('pos.send') }}</el-button>
+            <el-button v-if="canDispatch" type="primary" round :icon="Position" :disabled="saving || detailsDirty"
+              @click="dispatch">{{ t('pos.send') }}</el-button>
+            <el-button v-if="targetId == null || dirty" type="danger" round plain :icon="Delete"
+              :disabled="saving || !dirty" @click="discard">{{ t('pos.discard') }}</el-button>
           </div>
         </footer>
       </article>
     </div>
-    <button class="mobile-summary primary" type="button" aria-controls="pos-ticket" :aria-expanded="mobileTicket"
-      @click="mobileTicket = !mobileTicket">{{ t('pos.ticket') }} · {{ ticketCount }} · {{ quoteMoney(totals?.total)
-      }}</button>
+    <el-button class="mobile-summary" type="primary" round :icon="ShoppingCart" aria-controls="pos-ticket"
+      :aria-expanded="mobileTicket" @click="mobileTicket = !mobileTicket">
+      {{ t('pos.ticket') }} · {{ ticketCount }} · {{ quoteMoney(totals?.total) }}
+    </el-button>
   </section>
 </template>
 
 <style scoped>
-/* ==============================
-   ITEMS GRID
-================================ */
-
-.items-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  gap: 16px;
-  padding: 8px 4px 16px;
-}
-
 /* ==============================
    PRODUCT CARD
 ================================ */
@@ -633,8 +657,8 @@ onBeforeUnmount(() => { quoteVersion++; window.clearTimeout(timer) })
   width: 100%;
   min-width: 0;
   border-radius: 14px;
-  border: 1px solid #eeeeee;
-  background: #ffffff;
+  border: 1px solid var(--el-border-color-light);
+  background: var(--el-bg-color);
   overflow: hidden;
   transition:
     transform 0.25s ease,
@@ -664,7 +688,7 @@ onBeforeUnmount(() => { quoteVersion++; window.clearTimeout(timer) })
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #f7f7f7;
+  background: var(--el-fill-color-light);
   border-radius: 14px;
   overflow: hidden;
 }
@@ -692,54 +716,6 @@ onBeforeUnmount(() => { quoteVersion++; window.clearTimeout(timer) })
 }
 
 /* ==============================
-  DETAILS PRODUCT IMAGE
-================================ */
-
-.details-item-image-container {
-  position: relative;
-  width: 150px;
-  height: 150px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: #f7f7f7;
-  border-radius: 14px;
-  overflow: hidden;
-}
-
-.details-item-image {
-  width: 100%;
-  height: 100%;
-  display: block;
-  border-radius: inherit;
-  overflow: hidden;
-}
-
-.details-item-image :deep(.el-image__inner) {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  border-radius: inherit;
-}
-
-.details-item-name {
-  font-size: 18px;
-  padding-right: 20px;
-  font-weight: 400;
-  line-height: 1.3;
-  min-height: 13px;
-}
-
-.details-item-description {
-  color: #999999;
-  font-size: 13px;
-  padding-right: 20px;
-  font-weight: 400;
-  line-height: 1.3;
-  min-height: 13px;
-}
-
-/* ==============================
    QUANTITY BADGE
 ================================ */
 
@@ -754,10 +730,10 @@ onBeforeUnmount(() => { quoteVersion++; window.clearTimeout(timer) })
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #409eff;
-  color: white;
-  border: 2px solid white;
-  border-radius: 50%;
+  background: var(--el-color-primary);
+  color: var(--el-color-white);
+  border: 2px solid var(--el-bg-color);
+  border-radius: var(--el-border-radius-round);
   font-size: 13px;
   font-weight: 900;
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
@@ -787,7 +763,7 @@ onBeforeUnmount(() => { quoteVersion++; window.clearTimeout(timer) })
 }
 
 .item-title {
-  color: #292929;
+  color: var(--el-text-color-primary);
   font-size: 13px;
   font-weight: 700;
   line-height: 1.3;
@@ -797,7 +773,7 @@ onBeforeUnmount(() => { quoteVersion++; window.clearTimeout(timer) })
 }
 
 .item-description {
-  color: #999999;
+  color: var(--el-text-color-secondary);
   font-size: 10px;
   font-weight: 400;
   line-height: 1.3;
@@ -819,94 +795,18 @@ onBeforeUnmount(() => { quoteVersion++; window.clearTimeout(timer) })
 }
 
 .item-price {
-  color: #292929;
+  color: var(--el-text-color-primary);
   font-size: 14px;
   font-weight: 600;
 }
 
 .currency-symbol {
-  color: #ef774f;
+  color: var(--el-color-primary);
   font-weight: 700;
 }
 
-.order-total {
-  color: #292929;
-  font-size: 24px;
-  margin-top: 4px;
-  width: 100%;
-  text-align: right;
-  position: relative;
-  font-weight: 600;
-}
-
-/* ==============================
-   ADD / REMOVE BUTTONS
-================================ */
-
 .add-item-button {
-  width: 32px;
-  height: 32px;
-  padding: 0;
-  margin-left: 5px;
-  border: none !important;
-  background: #f58245 !important;
-  color: #ffffff !important;
-  box-shadow: 0 2px 5px rgba(245, 130, 69, 0.25);
-  transition:
-    transform 0.2s ease,
-    background 0.2s ease;
-}
-
-.add-item-button:hover {
-  background: #e86b30 !important;
-  transform: scale(1.1);
-}
-
-.add-item-button:active {
-  transform: scale(0.9);
-}
-
-.plus-icon {
-  font-family: 'Nunito', sans-serif;
-  font-size: 24px;
-  font-weight: 900;
-  line-height: 1;
-}
-
-.remove-item-button {
-  width: 26px;
-  height: 26px;
-  margin-left: 5px;
-  padding: 0;
-  border: none !important;
-  background: #ff2121 !important;
-  color: #ffffff !important;
-  box-shadow: 0 2px 5px rgba(255, 33, 33, 0.25);
-  transition:
-    transform 0.2s ease,
-    background 0.2s ease;
-}
-
-.remove-item-button:hover {
-  background: #d91414 !important;
-  transform: scale(1.1);
-}
-
-.remove-item-button:active {
-  transform: scale(0.9);
-}
-
-.minus-icon {
-  font-family: 'Nunito', sans-serif;
-  font-size: 20px;
-  font-weight: 900;
-  line-height: 1;
-}
-
-
-.field-label {
-  display: block;
-  margin-bottom: 5px;
+  flex: none;
 }
 
 .type-radio-group {
@@ -920,6 +820,7 @@ onBeforeUnmount(() => { quoteVersion++; window.clearTimeout(timer) })
 
 .type-radio-group .el-radio-button :deep(.el-radio-button__inner) {
   width: 100%;
+  padding-inline: .6rem;
 }
 
 .pos {
@@ -987,18 +888,21 @@ onBeforeUnmount(() => { quoteVersion++; window.clearTimeout(timer) })
 }
 
 .category-list {
-  margin-top: 10px
+  margin-block-start: .35rem;
+  padding-block-end: .15rem;
+  overflow-x: auto;
 }
 
-.category-list button {
-  white-space: nowrap;
+.category-list .el-radio-group {
+  width: max-content;
+  flex-wrap: nowrap;
 }
 
 .catalog-scroll,
 .ticket-scroll {
   overflow: auto;
   min-height: 0;
-  padding: .2rem 1rem;
+  padding: .1rem .1rem 1rem 0.5rem;
   scrollbar-gutter: stable;
   overscroll-behavior: contain;
 }
@@ -1009,33 +913,13 @@ onBeforeUnmount(() => { quoteVersion++; window.clearTimeout(timer) })
   gap: .6rem;
 }
 
-.product {
-  min-height: 7.3rem;
-  height: 100%;
-  text-align: start;
-  display: grid;
-  gap: .25rem;
-  align-content: space-between;
-  overflow-wrap: anywhere;
-}
-
-.product strong {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
-.count {
-  min-height: 1.25em;
-  color: var(--el-text-color-secondary);
-}
-
 .ticket {
   grid-template-rows: auto minmax(0, 1fr) auto;
 }
 
+.pos-toolbar-actions,
 .ticket-header,
+.ticket-header-actions,
 .line-top,
 .line-buttons,
 .actions,
@@ -1051,60 +935,231 @@ onBeforeUnmount(() => { quoteVersion++; window.clearTimeout(timer) })
   justify-content: space-between;
 }
 
+.pos-toolbar-actions>.el-button,
+.ticket-header-actions>.el-button,
+.line-buttons>.el-button,
+.actions>.el-button,
+.saved>.el-button {
+  margin-inline-start: 0;
+}
+
+.ticket-header-actions {
+  gap: .75rem;
+}
+
+.cart-badge {
+  display: flex;
+}
+
+.ticket-panels {
+  border-block: 0;
+  margin-top: 1px;
+}
+
+.ticket-panels :deep(.el-collapse-item__header) {
+  margin-top: 5px;
+  min-height: 44px;
+  padding: 0 10px;
+  font-size: 15px;
+  font-weight: 750;
+  color: var(--el-text-color-primary);
+  background: var(--el-color-primary-light-9);
+  border-top-right-radius: 8px;
+  border-top-left-radius: 8px;
+  line-height: 1.3;
+}
+
+.ticket-panels :deep(.el-collapse-item__header.is-active) {
+  color: var(--el-color-primary-dark-2);
+}
+
+.ticket-panels :deep(.el-collapse-item__arrow) {
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--el-color-primary);
+}
+
+.ticket-panels :deep(.el-collapse-item__wrap) {
+  border-bottom: 0;
+}
+
+.ticket-panels :deep(.el-collapse-item__content) {
+  padding: 8px 10px 12px;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--el-text-color-primary);
+  background: var(--el-color-primary-light-9);
+  border-bottom-right-radius: 8px;
+  border-bottom-left-radius: 8px;
+}
+
+
 .line {
   border-block-start: 1px solid var(--control-border);
   padding-block: .65rem;
 }
 
 .line-buttons output {
-  min-width: 2rem;
+  min-width: 1.5rem;
   text-align: center;
+  font-variant-numeric: tabular-nums;
 }
 
-.details,
-.options {
+.details-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+
+  &:has(> :nth-child(3)) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .el-form-item {
+    min-width: 0;
+    margin-bottom: 0;
+  }
+
+  .el-select,
+  .el-input {
+    width: 100%;
+  }
+}
+
+.order-type-field {
+  grid-column: 1 / -1;
+}
+
+.table-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.table-option small {
+  color: var(--el-text-color-secondary);
+}
+
+.details-save {
+  display: flex;
+  justify-content: center;
+}
+
+.details-save:not(:empty),
+.line-options {
+  margin-top: .65rem;
+}
+
+.allergy-choices,
+.modifier-group {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: .75rem;
+}
+
+.allergy-choices>.el-checkbox,
+.modifier-group>.el-checkbox {
+  margin: 0;
+}
+
+.modifier-group {
   min-width: 0;
   border: 0;
   padding: 0;
-  margin-block: .4rem;
 }
 
-.table-picks {
-  display: flex;
-  flex-wrap: wrap;
-  gap: .4rem;
+.saved-lines,
+.kitchen-round ul {
+  display: grid;
+  gap: .35rem;
+  list-style: none;
+  padding: 0;
+  margin: 0;
 }
 
-.details label,
-.options label {
-  display: flex;
-  flex-direction: column;
-}
-
-.order-allergies summary {
-  cursor: pointer;
-  padding-block: .55rem;
-}
-
-.details .allergy-choice {
-  flex-direction: row;
-  align-items: center;
-  min-height: 44px;
-}
-
-.existing-ticket h3,
-.saved-line p {
-  margin: .35rem 0;
-}
-
-.existing-ticket {
+.saved-line {
+  display: grid;
+  gap: .15rem;
+  padding: .3rem .65rem;
+  border: 1px solid var(--el-border-color-light);
+  border-radius: 1rem;
+  background: var(--el-fill-color-lighter);
+  line-height: 1.3;
   overflow-wrap: anywhere;
 }
 
-.options .choice {
-  flex-direction: row;
+.saved-line-main,
+.saved-line-details {
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  min-height: 44px;
+  gap: .2rem .45rem;
+}
+
+.saved-line-name {
+  flex: 1 1 7rem;
+  min-width: 0;
+  color: var(--el-text-color-primary);
+  font-weight: 600;
+}
+
+.saved-line-price {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.saved-line-price small,
+.saved-line-details,
+.kitchen-round li>span:first-child>span {
+  color: var(--el-text-color-secondary);
+}
+
+.saved-line-details,
+.saved-line-cancellation {
+  font-size: var(--el-font-size-extra-small);
+}
+
+.saved-line-details span+span::before {
+  content: '·';
+  margin-inline-end: .25rem;
+}
+
+.saved-line-cancellation {
+  color: var(--el-color-danger);
+}
+
+.kitchen-rounds {
+  display: grid;
+  justify-items: start;
+  gap: .7rem;
+}
+
+.kitchen-round {
+  width: 100%;
+  min-width: 0;
+  padding: .45rem .65rem;
+  border: 1px solid var(--el-border-color-light);
+  border-radius: var(--el-border-radius-base);
+}
+
+.kitchen-round h3 {
+  font-size: var(--el-font-size-base);
+  font-weight: 600;
+  margin-block-end: .25rem;
+}
+
+.kitchen-round li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .45rem;
+}
+
+.kitchen-round li>span:first-child {
+  display: grid;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  line-height: 1.3;
 }
 
 
@@ -1151,14 +1206,14 @@ onBeforeUnmount(() => { quoteVersion++; window.clearTimeout(timer) })
   }
 
   .mobile-summary {
-    display: block;
+    display: inline-flex;
     position: fixed;
     z-index: 1040;
     inset: auto .75rem .75rem;
   }
 
   .mobile-close {
-    display: inline-block;
+    display: inline-flex;
   }
 }
 </style>

@@ -291,7 +291,7 @@
     "orderTickets": "Rondas de cocina",
     "cancelLine": "Cancelar partida",
     "cancelledLine": "Cancelación: {reason}",
-    "addItems": "Agregar partidas",
+    "addItems": "Enviar nuevas partidas a cocina",
     "reopen": "Reabrir orden pagada",
     "confirmReopen": "Reabrir y enviar adicional",
     "addUnavailable": "No puedes agregar partidas a esta orden.",
@@ -316,6 +316,9 @@
     "savedItems": "Partidas guardadas",
     "pendingItems": "Partidas por agregar",
     "notDispatched": "Sin enviar a cocina",
+    "dispatched": "Enviada a cocina",
+    "viewKitchenRounds": "Ver comandas de cocina",
+    "reopenReason": "Motivo de reapertura",
     "perUnit": "por unidad",
     "discount": "Descuento",
     "title": "Nueva orden",
@@ -554,6 +557,7 @@
   "ops": {
     "forbidden": "No tienes permiso para acceder a esta página.",
     "waiter": "Ordenes",
+    "orderBack": "Regresar",
     "kitchen": "Cocina",
     "cash": "Caja",
     "users": "Usuarios",
@@ -724,7 +728,8 @@
     "no": "No"
   },
   "errors": {
-    "apiError": "Error en la solicitud a la API"
+    "apiError": "Error en la solicitud a la API",
+    "notFound": "Página no encontrada"
   },
   "search": {
     "placeholder": "Buscar productos, categorías...",

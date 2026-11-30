@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Close, Delete, EditPen, Plus, Select } from '@element-plus/icons-vue'
 import { computed, ref } from 'vue'
 import type { CategoryResponse, ItemAttributeResponse, ItemRequest, ItemResponse, ItemSizeResponse } from '@/api/types'
 import { operations, itemPath } from '@/api/operations'
@@ -131,9 +132,9 @@ async function saveCatalog() {
       <el-select v-model="available" :placeholder="t('ops.availability')" :aria-label="t('ops.availability')" clearable>
         <el-option :label="t('ops.available')" :value="true" /><el-option :label="t('ops.unavailable')" :value="false" />
       </el-select>
-      <el-button type="primary" :disabled="catalogLoading || !!catalogError" @click="open()">{{ t('ops.newItem') }}</el-button>
-      <el-button @click="openCatalog('category')">{{ t('ops.newCategory') }}</el-button>
-      <el-button @click="openCatalog('size')">{{ t('ops.newSize') }}</el-button>
+      <el-button type="primary" :disabled="catalogLoading || !!catalogError" @click="open()" :icon="Plus" round>{{ t('ops.newItem') }}</el-button>
+      <el-button @click="openCatalog('category')" :icon="Plus" round plain>{{ t('ops.newCategory') }}</el-button>
+      <el-button @click="openCatalog('size')" :icon="Plus" round plain>{{ t('ops.newSize') }}</el-button>
     </div>
     <OperationState v-if="catalogError" :loading="catalogLoading" :error="catalogError" @retry="loadCatalogs" />
     <OperationState :loading="loading" :error="error" :empty="!rows.length" @retry="load">
@@ -154,7 +155,7 @@ async function saveCatalog() {
           </template>
         </el-table-column>
         <el-table-column :label="t('ops.actions')" min-width="95">
-          <template #default="{ row }"><el-button text :disabled="catalogLoading || !!catalogError" @click="open(row)">{{ t('ops.edit') }}</el-button></template>
+          <template #default="{ row }"><el-button text :disabled="catalogLoading || !!catalogError" @click="open(row)" :icon="EditPen">{{ t('ops.edit') }}</el-button></template>
         </el-table-column>
       </el-table>
     </OperationState>
@@ -196,7 +197,7 @@ async function saveCatalog() {
         </div>
         <NlsInput v-model="form.descriptionTranslations" :label="t('ops.description')"
           :default-language="defaultLanguage" mode="textarea" :disabled="saving" />
-        <details class="modifier-editor">
+        <details class="modifier-editor ops-disclosure">
           <summary>{{ t('pos.modifierGroups') }}</summary>
           <fieldset v-for="(group, groupIndex) in form.modifierGroups" :key="group.code" :disabled="saving">
             <NlsInput v-model="group.name" :label="t('pos.groupName')" :default-language="defaultLanguage" :maxlength="80" required />
@@ -204,26 +205,26 @@ async function saveCatalog() {
             <fieldset v-for="(option, optionIndex) in group.options" :key="option.code">
               <NlsInput v-model="option.name" :label="t('pos.optionName')" :default-language="defaultLanguage" :maxlength="80" required />
               <el-form-item :label="t('pos.extra')"><el-input-number v-model="option.extra" :min="0" :max="99999999.99" :precision="2" /></el-form-item>
-              <el-button :disabled="group.options.length <= 1" @click="group.options.splice(optionIndex, 1)">{{ t('settings.remove') }}</el-button>
+              <el-button :disabled="group.options.length <= 1" @click="group.options.splice(optionIndex, 1)" :icon="Delete" type="danger" round plain>{{ t('settings.remove') }}</el-button>
             </fieldset>
-            <el-button :disabled="group.options.length >= 20" @click="addOption(groupIndex)">
+            <el-button :disabled="group.options.length >= 20" @click="addOption(groupIndex)" :icon="Plus" round plain>
               {{ t('pos.addOption') }}
             </el-button>
-            <el-button @click="form.modifierGroups?.splice(groupIndex, 1)">{{ t('pos.removeGroup') }}</el-button>
+            <el-button @click="form.modifierGroups?.splice(groupIndex, 1)" :icon="Delete" type="danger" round plain>{{ t('pos.removeGroup') }}</el-button>
           </fieldset>
-          <el-button :disabled="(form.modifierGroups?.length ?? 0) >= 12" @click="addGroup">{{ t('pos.addGroup') }}</el-button>
+          <el-button :disabled="(form.modifierGroups?.length ?? 0) >= 12" @click="addGroup" :icon="Plus" round plain>{{ t('pos.addGroup') }}</el-button>
         </details>
         <div class="ops-actions">
-          <el-button @click="dialog = undefined">{{ t('common.cancel') }}</el-button>
-          <el-button type="primary" native-type="submit" :loading="saving">{{ t('ops.save') }}</el-button>
+          <el-button @click="dialog = undefined" :icon="Close" round plain>{{ t('common.cancel') }}</el-button>
+          <el-button type="primary" native-type="submit" :loading="saving" :icon="Select" round>{{ t('ops.save') }}</el-button>
         </div>
       </el-form>
       <el-form v-else-if="dialog" label-position="top" :disabled="saving" @submit.prevent="saveCatalog">
         <el-form-item :label="t(dialog === 'category' ? 'ops.categoryKey' : 'ops.sizeKey')" required><el-input v-model="category.key" maxlength="255" /></el-form-item>
         <NlsInput v-model="category.names" :label="t('ops.name')" :default-language="defaultLanguage" :disabled="saving" required />
         <div class="ops-actions">
-          <el-button @click="dialog = undefined">{{ t('common.cancel') }}</el-button>
-          <el-button type="primary" native-type="submit" :loading="saving">{{ t('ops.save') }}</el-button>
+          <el-button @click="dialog = undefined" :icon="Close" round plain>{{ t('common.cancel') }}</el-button>
+          <el-button type="primary" native-type="submit" :loading="saving" :icon="Select" round>{{ t('ops.save') }}</el-button>
         </div>
       </el-form>
     </el-dialog>

@@ -89,19 +89,12 @@ const showInput = computed(() => !isMobile.value || expanded.value);
       </template>
 
       <template v-if="isMobile" #append>
-        <el-button :aria-label="t('search.close')" @click="closeSearch">
-          <el-icon>
-            <Close />
-          </el-icon>
-        </el-button>
+        <el-button :icon="Close" :aria-label="t('search.close')" @click="closeSearch" />
       </template>
     </el-input>
 
-    <el-button v-else class="search-mobile-button" circle :aria-label="t('search.open')" @click="openSearch">
-      <el-icon>
-        <Search />
-      </el-icon>
-    </el-button>
+    <el-button v-else class="search-mobile-button" type="primary" plain circle :icon="Search"
+      :aria-label="t('search.open')" @click="openSearch" />
 
   </div>
 </template>
@@ -123,19 +116,7 @@ const showInput = computed(() => !isMobile.value || expanded.value);
 .search-input :deep(.el-input__wrapper) {
   min-height: 44px;
   padding: 0 16px;
-  border-radius: 14px;
-  background: #fffaf5;
-  box-shadow: 0 0 0 1px #eadfd4 inset;
-  transition: box-shadow .25s ease;
-}
-
-.search-input :deep(.el-input__wrapper:hover) {
-  box-shadow: 0 0 0 1px #b9cce8 inset;
-}
-
-.search-input :deep(.el-input__wrapper.is-focus) {
-  box-shadow: 0 0 0 2px #3979d6 inset,
-    0 4px 14px rgba(57, 121, 214, .10);
+  border-radius: var(--el-border-radius-round);
 }
 
 .search-input :deep(.el-input__inner) {
@@ -143,39 +124,25 @@ const showInput = computed(() => !isMobile.value || expanded.value);
 }
 
 .search-icon {
-  color: #3979d6;
+  color: var(--el-color-primary);
   font-size: 19px;
 }
 
 .is-mobile-input :deep(.el-input__wrapper) {
-  border-radius: 14px 0 0 14px;
+  border-radius: var(--el-border-radius-round) 0 0 var(--el-border-radius-round);
 }
 
 .is-mobile-input :deep(.el-input-group__append) {
-  padding: 0 14px;
-  border-radius: 0 14px 14px 0;
-  background: #fffaf5;
-  box-shadow: 0 0 0 1px #eadfd4 inset;
+  border-radius: 0 var(--el-border-radius-round) var(--el-border-radius-round) 0;
 }
 
 .is-mobile-input :deep(.el-input-group__append .el-button) {
-  color: #3979d6;
+  color: var(--el-color-primary);
 }
 
 .search-mobile-button {
   width: 46px;
   height: 46px;
-  border: 1px solid #eadfd4;
-  background: #fffaf5;
-  color: #3979d6;
   font-size: 20px;
-  box-shadow: 0 3px 10px rgba(0, 0, 0, .04);
-}
-
-.search-mobile-button:hover,
-.search-mobile-button:focus-visible {
-  background: #3979d6;
-  color: #fff;
-  border-color: #3979d6;
 }
 </style>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Download, Filter } from '@element-plus/icons-vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { isAxiosError } from 'axios'
 import { reportApi, reportKinds, type ReportKind, type ReportFilter, type ReportRow } from '@/api/reports'
@@ -155,36 +156,36 @@ async function download() {
     <OperationState :loading="catalog.loading.value" :error="catalog.error.value" @retry="retryCatalog">
       <template v-if="catalog.value.value">
         <p v-if="catalog.value.value.ownOnly">{{ t('reports.own') }}</p>
-        <form class="report-filters" @submit.prevent="apply()">
+        <form class="report-filters ops-filter-grid" @submit.prevent="apply()">
           <label>{{ t('reports.kind') }}
-            <select v-model="kind" @change="changeKind"><option v-for="option in supported" :key="option" :value="option">{{ t('reports.kindName.' + option) }}</option></select>
+            <el-select v-model="kind" @change="changeKind"><el-option v-for="option in supported" :key="option" :value="option" :label="t('reports.kindName.' + option)" /></el-select>
           </label>
-          <label v-if="dates">{{ t('shift.from') }}<input v-model="form.from" type="date" required /></label>
-          <label v-if="dates">{{ t('shift.to') }}<input v-model="form.to" type="date" required /></label>
+          <label v-if="dates">{{ t('shift.from') }}<el-input v-model="form.from" type="date" required /></label>
+          <label v-if="dates">{{ t('shift.to') }}<el-input v-model="form.to" type="date" required /></label>
           <label v-if="kind === 'SALES'">{{ t('reports.granularity') }}
-            <select v-model="form.granularity"><option v-for="g in ['DAY', 'WEEK', 'MONTH']" :key="g" :value="g">{{ t('reports.period.' + g) }}</option></select>
+            <el-select v-model="form.granularity"><el-option v-for="g in ['DAY', 'WEEK', 'MONTH']" :key="g" :value="g" :label="t('reports.period.' + g)" /></el-select>
           </label>
           <label v-if="dimensions && !catalog.value.value.ownOnly">{{ t('pos.waiter') }}
-            <select v-model="form.waiter"><option :value="undefined">{{ t('pos.all') }}</option>
-              <option v-for="row in catalog.value.value.waiters" :key="row.id" :value="row.id">{{ row.name }}</option></select>
+            <el-select v-model="form.waiter" clearable :placeholder="t('pos.all')" :value-on-clear="() => undefined">
+              <el-option v-for="row in catalog.value.value.waiters" :key="row.id" :value="row.id" :label="row.name" /></el-select>
           </label>
           <label v-if="dimensions">{{ t('reports.station') }}
-            <select v-model="form.station"><option :value="undefined">{{ t('pos.all') }}</option>
-              <option v-for="row in catalog.value.value.stations" :key="row.id" :value="row.id">{{ row.name }}</option></select>
+            <el-select v-model="form.station" clearable :placeholder="t('pos.all')" :value-on-clear="() => undefined">
+              <el-option v-for="row in catalog.value.value.stations" :key="row.id" :value="row.id" :label="row.name" /></el-select>
           </label>
           <label v-if="hasShift">{{ t('reports.shift') }}
-            <select v-model="form.shift"><option :value="undefined">{{ t('pos.all') }}</option>
-              <option v-for="row in catalog.value.value.shifts" :key="row.id" :value="row.id">#{{ row.id }} · {{ row.name }}</option></select>
+            <el-select v-model="form.shift" clearable :placeholder="t('pos.all')" :value-on-clear="() => undefined">
+              <el-option v-for="row in catalog.value.value.shifts" :key="row.id" :value="row.id" :label="`#${row.id} · ${row.name}`" /></el-select>
           </label>
           <label v-if="dimensions">{{ t('shift.method') }}
-            <select v-model="form.method"><option :value="undefined">{{ t('pos.all') }}</option>
-              <option v-for="m in methods" :key="m" :value="m">{{ t('ops.method.' + m) }}</option></select>
+            <el-select v-model="form.method" clearable :placeholder="t('pos.all')" :value-on-clear="() => undefined">
+              <el-option v-for="m in methods" :key="m" :value="m" :label="t('ops.method.' + m)" /></el-select>
           </label>
           <label v-if="dimensions">{{ t('reports.orderType') }}
-            <select v-model="form.type"><option :value="undefined">{{ t('pos.all') }}</option>
-              <option v-for="option in ['TABLE', 'TAKEOUT', 'DELIVERY']" :key="option" :value="option">{{ t('reports.type.' + option) }}</option></select>
+            <el-select v-model="form.type" clearable :placeholder="t('pos.all')" :value-on-clear="() => undefined">
+              <el-option v-for="option in ['TABLE', 'TAKEOUT', 'DELIVERY']" :key="option" :value="option" :label="t('reports.type.' + option)" /></el-select>
           </label>
-          <button class="el-button el-button--primary" type="submit">{{ t('shift.filter') }}</button>
+          <el-button native-type="submit" type="primary" :icon="Filter" round>{{ t('shift.filter') }}</el-button>
         </form>
         <p v-if="failure" role="alert">{{ failure }}</p>
         <OperationState :loading="result.loading.value" :error="result.error.value" :empty="!result.value.value?.total" @retry="result.load">
@@ -208,15 +209,15 @@ async function download() {
             </figure>
             <div class="ops-toolbar">
               <small>{{ result.value.value.timeZone }} · {{ t('reports.rows', { n: result.value.value.total }) }}</small>
-              <button v-if="can('reports:export')" class="el-button" type="button" :disabled="saving" @click="download">{{ t('reports.csv') }}</button>
+              <el-button v-if="can('reports:export')" :disabled="saving" @click="download" :icon="Download" round plain>{{ t('reports.csv') }}</el-button>
             </div>
             <div class="results" tabindex="0" :aria-label="t('reports.kindName.' + kind)">
-              <table>
+              <table class="ops-table">
                 <thead><tr><th v-for="key in result.value.value.columns" :key="key" scope="col"
                   :aria-sort="key === filters.sort ? filters.direction === 'ASC' ? 'ascending' : 'descending' : undefined">
-                  <button type="button" @click="sort(key)">{{ t('reports.column.' + key) }}
+                  <el-button @click="sort(key)" text>{{ t('reports.column.' + key) }}
                     <span v-if="key === filters.sort" aria-hidden="true">{{ filters.direction === 'ASC' ? '↑' : '↓' }}</span>
-                  </button>
+                  </el-button>
                 </th></tr></thead>
                 <tbody><tr v-for="(row, i) in result.value.value.rows" :key="i">
                   <td v-for="key in result.value.value.columns" :key="key">{{ cell(row, key) }}</td>
@@ -232,9 +233,8 @@ async function download() {
 </template>
 
 <style scoped>
-.report-filters { display: flex; flex-wrap: wrap; align-items: end; gap: .75rem; margin-bottom: 1rem; }
-.report-filters label { display: grid; gap: .25rem; max-width: 100%; }
-.report-filters button, input, select, th button { min-height: 2.75rem; padding-inline: .5rem; }
+.report-filters { margin-bottom: 1rem; }
+.report-filters label { display: grid; gap: .25rem; }
 .cards { display: grid; gap: .5rem; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); margin-block: .75rem; }
 .metric, .chart { border: 1px solid var(--el-border-color); border-radius: .5rem; padding: .75rem; }
 .metric { display: grid; gap: .25rem; }
@@ -247,7 +247,5 @@ figcaption { font-weight: 600; padding-bottom: .5rem; }
 .bar { display: block; border-radius: .25rem; min-height: .9rem; background: var(--el-color-primary); }
 .bar.negative { background: var(--el-color-danger); }
 .results { overflow: auto; }
-table { width: 100%; }
-th, td { text-align: start; padding: .45rem; border-bottom: 1px solid var(--el-border-color); }
-th button { border: 0; background: transparent; color: inherit; cursor: pointer; font-weight: 600; text-align: start; }
+th .el-button { font-weight: 600; padding-inline: .5rem; }
 </style>

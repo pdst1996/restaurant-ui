@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Back, Clock, Close, Filter, Lock, Plus, Printer, Refresh, Select, Switch, Unlock } from '@element-plus/icons-vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { cashApi, methods, movementTypes, type HistoryFilters, type MovementType, type Register } from '@/api/cash'
 import type { PaymentMethod } from '@/api/storeSettings'
@@ -64,7 +65,8 @@ function prepClose() {
 }
 async function close() {
   const current = shift.value
-  if (!current || typeof counted.value.CASH !== 'number' || !await confirm(t('shift.confirmClose'))) return
+  if (!current || typeof counted.value.CASH !== 'number' || (current.pendingOrders.length && !acknowledge.value) ||
+    !await confirm(t('shift.confirmClose'))) return
   const values = Object.fromEntries(methods.filter(m => typeof counted.value[m] === 'number').map(m => [m, counted.value[m]]))
   const result = await run(() => cashApi.close(current.id, values, note.value, acknowledge.value))
   if (result) { closing.value = false; await select(result.id); await refresh() }
@@ -95,9 +97,9 @@ function historyPage(page: number) { filters.value.page = page; void history.loa
   <section class="ops-page shifts">
     <div class="ops-toolbar no-print">
       <h1>{{ t('shift.title') }}</h1>
-      <button v-if="selected" class="el-button" type="button" @click="select()">{{ t('shift.current') }}</button>
-      <button class="el-button" type="button" @click="refresh">{{ t('ops.refresh') }}</button>
-      <RouterLink v-if="can('orders:view') && can('payments:view')" class="el-button" :to="{ name: 'cash' }">{{ t('ops.backToCash') }}</RouterLink>
+      <el-button v-if="selected" @click="select()" :icon="Clock" round plain>{{ t('shift.current') }}</el-button>
+      <el-button @click="refresh" :icon="Refresh" round plain>{{ t('ops.refresh') }}</el-button>
+      <el-button v-if="can('orders:view') && can('payments:view')" :to="{ name: 'cash' }" tag="router-link" :icon="Back" round plain>{{ t('ops.backToCash') }}</el-button>
     </div>
     <p v-if="failure" class="no-print" role="alert">{{ failure }}</p>
     <OperationState :loading="selected ? detail.loading.value : panel.loading.value"
@@ -105,11 +107,11 @@ function historyPage(page: number) { filters.value.page = page; void history.loa
       <form v-if="!shift && can('shifts:open')" class="shift-form no-print" @submit.prevent="open">
         <h2>{{ t('shift.open') }}</h2>
         <p v-if="panel.value.value?.required">{{ t('errorCodes.CASH_SHIFT_REQUIRED') }}</p>
-        <label>{{ t('shift.register') }}<select v-model="drawer" required>
-          <option v-for="row in panel.value.value?.registers" :key="row.id" :value="row.id">{{ row.name }}</option>
-        </select></label>
-        <label>{{ t('shift.float') }}<input v-model.number="initial" type="number" :step="unit" min="0" required /></label>
-        <button class="el-button el-button--primary" :disabled="saving || !drawer" type="submit">{{ t('shift.open') }}</button>
+        <label>{{ t('shift.register') }}<el-select v-model="drawer">
+          <el-option v-for="row in panel.value.value?.registers" :key="row.id" :value="row.id" :label="row.name" />
+        </el-select></label>
+        <label>{{ t('shift.float') }}<el-input v-model.number="initial" type="number" :step="unit" min="0" required /></label>
+        <el-button :disabled="saving || !drawer" native-type="submit" type="primary" :icon="Unlock" round>{{ t('shift.open') }}</el-button>
       </form>
       <article v-if="shift" class="cut">
         <h2>{{ t(shift.closing ? 'shift.z' : 'shift.x') }} · {{ shift.register.name }} · #{{ shift.id }}</h2>
@@ -118,7 +120,7 @@ function historyPage(page: number) { filters.value.page = page; void history.loa
         <p>{{ t('shift.float') }}: {{ m(shift.initialFloat) }}</p>
         <p v-if="!report" role="status">{{ t('shift.blind') }}</p>
         <div v-if="report" class="scroll">
-          <table>
+          <table class="ops-table">
             <thead><tr>
               <th scope="col">{{ t('shift.method') }}</th><th scope="col">{{ t('shift.collected') }}</th>
               <th scope="col">{{ t('shift.tip') }}</th><th scope="col">{{ t('shift.refunds') }}</th>
@@ -141,68 +143,69 @@ function historyPage(page: number) { filters.value.page = page; void history.loa
           <template v-if="entry.proof"> · {{ entry.proof }}</template>
         </li></ul>
         <div class="ops-toolbar no-print">
-          <button v-if="report" class="el-button" type="button" @click="print">{{ t('shift.print') }}</button>
-          <button v-if="!shift.closedAt && can('cash:move') && shift.own" class="el-button" type="button" @click="moving = true">{{ t('shift.move') }}</button>
-          <button v-if="!shift.closedAt && can('shifts:close')" class="el-button el-button--primary" type="button" @click="prepClose">{{ t('shift.close') }}</button>
+          <el-button v-if="report" @click="print" :icon="Printer" round plain>{{ t('shift.print') }}</el-button>
+          <el-button v-if="!shift.closedAt && can('cash:move') && shift.own" @click="moving = true" :icon="Switch" round plain>{{ t('shift.move') }}</el-button>
+          <el-button v-if="!shift.closedAt && can('shifts:close')" @click="prepClose" type="primary" :icon="Lock" round>{{ t('shift.close') }}</el-button>
         </div>
       </article>
     </OperationState>
     <form v-if="closing" class="shift-form no-print" @submit.prevent="close">
       <h2>{{ t('shift.close') }}</h2>
       <label v-for="method in methods" :key="method">{{ t('shift.counted') }} · {{ methodName(method) }}
-        <input v-model.number="counted[method]" :required="method === 'CASH'" type="number" min="0" :step="unit" />
+        <el-input v-model.number="counted[method]" :required="method === 'CASH'" type="number" min="0" :step="unit" />
       </label>
-      <label>{{ t('shift.note') }}<textarea v-model.trim="note" maxlength="500" /></label>
-      <label v-if="shift?.pendingOrders.length"><input v-model="acknowledge" required type="checkbox" /> {{ t('shift.acknowledge') }}</label>
+      <label>{{ t('shift.note') }}<el-input v-model.trim="note" maxlength="500" type="textarea" /></label>
+      <el-checkbox v-if="shift?.pendingOrders.length" v-model="acknowledge">{{ t('shift.acknowledge') }}</el-checkbox>
       <div class="ops-toolbar">
-        <button class="el-button el-button--danger" type="submit" :disabled="saving">{{ t('shift.close') }}</button>
-        <button class="el-button" type="button" @click="closing = false">{{ t('common.cancel') }}</button>
+        <el-button native-type="submit" :disabled="saving || Boolean(shift?.pendingOrders.length && !acknowledge)"
+          type="danger" :icon="Lock" round>{{ t('shift.close') }}</el-button>
+        <el-button @click="closing = false" :icon="Close" round plain>{{ t('common.cancel') }}</el-button>
       </div>
     </form>
     <form v-if="moving" class="shift-form no-print" @submit.prevent="move">
       <h2>{{ t('shift.move') }}</h2>
-      <label>{{ t('shift.movements') }}<select v-model="moveType">
-        <option v-for="type in movementTypes" :key="type" :value="type">{{ t('shift.movement.' + type) }}</option>
-      </select></label>
-      <label>{{ t('ops.amount') }}<input v-model.number="moveAmount" type="number" required :min="unit" :step="unit" /></label>
-      <label>{{ t('ops.reason') }}<input v-model.trim="moveReason" required maxlength="500" /></label>
-      <label>{{ t('shift.proof') }}<input v-model.trim="proof" maxlength="255" /></label>
+      <label>{{ t('shift.movements') }}<el-select v-model="moveType">
+        <el-option v-for="type in movementTypes" :key="type" :value="type" :label="t('shift.movement.' + type)" />
+      </el-select></label>
+      <label>{{ t('ops.amount') }}<el-input v-model.number="moveAmount" type="number" required :min="unit" :step="unit" /></label>
+      <label>{{ t('ops.reason') }}<el-input v-model.trim="moveReason" required maxlength="500" /></label>
+      <label>{{ t('shift.proof') }}<el-input v-model.trim="proof" maxlength="255" /></label>
       <div class="ops-toolbar">
-        <button class="el-button el-button--primary" type="submit" :disabled="saving">{{ t('ops.confirm') }}</button>
-        <button class="el-button" type="button" @click="moving = false">{{ t('common.cancel') }}</button>
+        <el-button native-type="submit" :disabled="saving" type="primary" :icon="Select" round>{{ t('ops.confirm') }}</el-button>
+        <el-button @click="moving = false" :icon="Close" round plain>{{ t('common.cancel') }}</el-button>
       </div>
     </form>
-    <details v-if="can('shifts:view_all')" class="no-print">
+    <details v-if="can('shifts:view_all')" class="ops-disclosure no-print">
       <summary>{{ t('shift.history') }}</summary>
-      <form class="filter" @submit.prevent="filter">
-        <label>{{ t('shift.register') }}<select v-model="filters.registerId">
-          <option :value="undefined">{{ t('pos.all') }}</option><option v-for="row in zones" :key="row.id" :value="row.id">{{ row.name }}</option>
-        </select></label>
-        <label>{{ t('shift.user') }}<input v-model.number="filters.userId" type="number" min="1" /></label>
-        <label>{{ t('shift.from') }}<input v-model="filters.fromDay" type="date" /></label>
-        <label>{{ t('shift.to') }}<input v-model="filters.toDay" type="date" /></label>
-        <label>{{ t('shift.state') }}<select v-model="filters.closed"><option :value="undefined">{{ t('pos.all') }}</option>
-          <option :value="false">{{ t('shift.opened') }}</option><option :value="true">{{ t('shift.closed') }}</option></select></label>
-        <button class="el-button" type="submit">{{ t('shift.filter') }}</button>
+      <form class="filter ops-filter-grid" @submit.prevent="filter">
+        <label>{{ t('shift.register') }}<el-select v-model="filters.registerId" clearable :placeholder="t('pos.all')" :value-on-clear="() => undefined">
+          <el-option v-for="row in zones" :key="row.id" :value="row.id" :label="row.name" />
+        </el-select></label>
+        <label>{{ t('shift.user') }}<el-input v-model.number="filters.userId" type="number" min="1" /></label>
+        <label>{{ t('shift.from') }}<el-input v-model="filters.fromDay" type="date" /></label>
+        <label>{{ t('shift.to') }}<el-input v-model="filters.toDay" type="date" /></label>
+        <label>{{ t('shift.state') }}<el-select v-model="filters.closed" clearable :placeholder="t('pos.all')" :value-on-clear="() => undefined">
+          <el-option :value="false" :label="t('shift.opened')" /><el-option :value="true" :label="t('shift.closed')" /></el-select></label>
+        <el-button native-type="submit" :icon="Filter" round plain>{{ t('shift.filter') }}</el-button>
       </form>
       <OperationState :loading="history.loading.value" :error="history.error.value" :empty="!history.value.value?.shifts.length" @retry="history.load">
         <ul><li v-for="row in history.value.value?.shifts" :key="row.id">
-          <button class="el-button" type="button" @click="select(row.id)">#{{ row.id }} · {{ row.register.name }} · {{ d(row.openedAt, row.timeZone) }}</button>
+          <el-button @click="select(row.id)" round plain>#{{ row.id }} · {{ row.register.name }} · {{ d(row.openedAt, row.timeZone) }}</el-button>
           <span> {{ t(row.closedAt ? 'shift.closed' : 'shift.opened') }}<template v-if="row.cashDifference != null"> · {{ money(row.cashDifference, row.currency, row.decimals) }}</template></span>
         </li></ul>
         <el-pagination :current-page="filters.page + 1" :page-size="25" :total="history.value.value?.total ?? 0" layout="prev, pager, next"
           @current-change="historyPage($event - 1)" />
       </OperationState>
     </details>
-    <details v-if="can('settings:manage')" class="no-print">
+    <details v-if="can('settings:manage')" class="ops-disclosure no-print">
       <summary>{{ t('shift.registers') }}</summary>
       <OperationState :loading="registers.loading.value" :error="registers.error.value" @retry="registers.load">
-        <button class="el-button" type="button" @click="editRegister()">{{ t('shift.newRegister') }}</button>
-        <button v-for="row in zones" :key="row.id" class="el-button" type="button" @click="editRegister(row)">{{ row.name }}</button>
+        <el-button @click="editRegister()" :icon="Plus" round plain>{{ t('shift.newRegister') }}</el-button>
+        <el-button v-for="row in zones" :key="row.id" @click="editRegister(row)" round plain>{{ row.name }}</el-button>
         <form v-if="registerForm" class="shift-form" @submit.prevent="saveRegister">
-          <label>{{ t('ops.name') }}<input v-model.trim="registerForm.name" required maxlength="100" /></label>
-          <label><input v-model="registerForm.active" type="checkbox" /> {{ t('ops.active') }}</label>
-          <button class="el-button el-button--primary" type="submit" :disabled="saving">{{ t('ops.confirm') }}</button>
+          <label>{{ t('ops.name') }}<el-input v-model.trim="registerForm.name" required maxlength="100" /></label>
+          <el-checkbox v-model="registerForm.active">{{ t('ops.active') }}</el-checkbox>
+          <el-button native-type="submit" :disabled="saving" type="primary" :icon="Select" round>{{ t('ops.confirm') }}</el-button>
         </form>
       </OperationState>
     </details>
@@ -212,12 +215,9 @@ function historyPage(page: number) { filters.value.page = page; void history.loa
 <style scoped>
 .shifts details, .cut, .shift-form { margin-block: 1rem; padding: 1rem; border: 1px solid var(--el-border-color); border-radius: .6rem; }
 .shift-form { display: grid; gap: .75rem; max-width: 34rem; }
-label { display: grid; gap: .25rem; }
-label:has([type=checkbox]) { display: flex; align-items: center; }
-input:not([type=checkbox]), select, textarea { min-height: 2.75rem; padding: .35rem; }
-.filter { display: flex; flex-wrap: wrap; gap: .75rem; align-items: end; margin-top: .75rem; }
+label:not(.el-checkbox) { display: grid; gap: .25rem; }
+.filter { margin-top: .75rem; }
 .scroll { overflow-x: auto; }
-th, td { padding: .45rem; text-align: start; border-bottom: 1px solid var(--el-border-color); }
 summary, .shifts button { min-height: 2.75rem; }
 .shifts li { margin-block: .35rem; }
 @media print {

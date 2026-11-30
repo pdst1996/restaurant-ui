@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Delete, FullScreen, Plus, RefreshLeft, Select } from '@element-plus/icons-vue'
 /**
  * Floorplan.vue — plano de mesas (modo 'edit' | 'read').
  * Props (formas tal cual las devuelve tu API):
@@ -487,21 +488,21 @@ defineExpose({ reset: load, fit })
       <el-select v-model="activeId" :placeholder="t('floorPlan.floor')" :disabled="saving" style="width: 170px">
         <el-option v-for="fl in sortedFloors" :key="fl.id" :label="fl.name" :value="fl.id" />
       </el-select>
-      <el-button v-if="isEdit" :disabled="saving" @click="newFloor">{{ t('floorPlan.newFloor') }}</el-button>
+      <el-button v-if="isEdit" :disabled="saving" @click="newFloor" :icon="Plus" round plain>{{ t('floorPlan.newFloor') }}</el-button>
 
       <el-button-group>
         <el-button @click="zoomBy(1.2)">+</el-button>
         <el-button @click="zoomBy(1 / 1.2)">−</el-button>
-        <el-button @click="fit">{{ t('floorPlan.fit') }}</el-button>
+        <el-button @click="fit" :icon="FullScreen">{{ t('floorPlan.fit') }}</el-button>
       </el-button-group>
 
       <template v-if="isEdit">
         <el-switch v-model="snap" :active-text="t('floorPlan.grid', 'Cuadrícula')" />
         <span class="fp-spacer" />
-        <el-button type="primary" :loading="saving" :disabled="!pending" @click="save">
+        <el-button type="primary" :loading="saving" :disabled="!pending" @click="save" :icon="Select" round>
           {{ t('floorPlan.save') }}
         </el-button>
-        <el-button :disabled="!pending || saving" @click="load">{{ t('floorPlan.discard') }}</el-button>
+        <el-button :disabled="!pending || saving" @click="load" :icon="RefreshLeft" round plain>{{ t('floorPlan.discard') }}</el-button>
       </template>
       <template v-else>
         <span class="fp-spacer" />
@@ -635,7 +636,7 @@ defineExpose({ reset: load, fit })
             <el-input-number v-model="selected.rotation" :min="0" :max="359" :step="15" />
           </el-form-item>
         </el-form>
-        <el-button type="danger" plain size="small" class="fp-block" :disabled="saving" @click="removeSelected">
+        <el-button type="danger" plain size="small" class="fp-block" :disabled="saving" @click="removeSelected" :icon="Delete" round>
           {{ sel.kind === 'table' ? t('floorPlan.removeFromPlan') : t('floorPlan.delete') }}
         </el-button>
       </aside>

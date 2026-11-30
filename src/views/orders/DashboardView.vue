@@ -1,15 +1,6 @@
 <script lang="ts" setup>
 import { computed, onMounted, ref } from 'vue'
-import {
-  ArrowRight,
-  CaretBottom,
-  CaretTop,
-  Food,
-  Money,
-  Service,
-  Tickets,
-  User,
-} from '@element-plus/icons-vue'
+import { ArrowRight, CaretBottom, CaretTop, Close, Dish, EditPen, Food, Money, PriceTag, Service, Tickets, User } from '@element-plus/icons-vue'
 import DataTable from '@/components/DataTable.vue'
 import type { FilterOrderRequest, OrderResponse } from '../../api/types.ts'
 import APICallsProvider from '@/common/APICallsProvider.ts'
@@ -307,17 +298,17 @@ const openOrdersDialog = async (view: 'active' | 'mine'): Promise<void> => {
       <el-table-column v-if="ordersView === 'active'" prop="server" label="Mesero/a" min-width="110" />
       <el-table-column fixed="right" label="Acciones" min-width="220">
         <template #default="scope">
-          <el-button v-if="canEdit(scope.row)" type="primary" round size="small" @click="editOrder(scope.row)">
+          <el-button v-if="canEdit(scope.row)" type="primary" round size="small" @click="editOrder(scope.row)" :icon="EditPen">
             {{ t('ops.edit') }}
           </el-button>
           <el-button
             v-if="can('discounts:apply') && scope.row.id && (canEdit(scope.row) || (scope.row.status === 'SERVED' && can('payments:create')))"
-            round size="small" @click="router.push({ name: 'discounts', params: { id: scope.row.id } })">
+            round size="small" @click="router.push({ name: 'discounts', params: { id: scope.row.id } })" :icon="PriceTag" plain>
             {{ t('discount.title') }}
           </el-button>
           <el-button
             v-if="can('orders:serve') && scope.row.id && (can('orders:assign') || scope.row.user?.id === user?.id)"
-            round size="small" @click="router.push({ name: 'order-tickets', params: { id: scope.row.id } })">
+            round size="small" @click="router.push({ name: 'order-tickets', params: { id: scope.row.id } })" :icon="Dish" plain>
             {{ t('kitchen.orderTickets') }}
           </el-button>
         </template>
@@ -325,7 +316,7 @@ const openOrdersDialog = async (view: 'active' | 'mine'): Promise<void> => {
       <template #empty>No hay órdenes para mostrar.</template>
     </DataTable>
     <template #footer>
-      <el-button @click="ordersDialogVisible = false">Cerrar</el-button>
+      <el-button @click="ordersDialogVisible = false" :icon="Close" round plain>{{ t('common.close') }}</el-button>
     </template>
   </el-dialog>
 </template>

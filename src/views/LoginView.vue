@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { Lock, User } from '@element-plus/icons-vue'
+import { ArrowRight, Lock, User } from '@element-plus/icons-vue'
 import { useI18n } from 'vue-i18n'
 import LocaleSelector from '@/components/LocaleSelector.vue'
 import { useAuth } from '@/composables/useAuth'
@@ -69,7 +69,7 @@ async function handleLogin() {
               autocomplete="current-password" :prefix-icon="Lock" show-password />
           </el-form-item>
 
-          <el-button class="login-button" native-type="submit" :disabled="!canSubmit">
+          <el-button class="login-button" native-type="submit" :disabled="!canSubmit" :icon="ArrowRight">
             {{ t('login.submit') }}
           </el-button>
         </el-form>

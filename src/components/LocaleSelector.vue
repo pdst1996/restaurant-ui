@@ -28,9 +28,9 @@ async function handleLocaleChange(value: unknown) {
 
 <template>
     <el-dropdown trigger="click" @command="handleLocaleChange">
-        <button type="button" class="locale-select" :aria-label="t('nls.language')" :disabled="auth.languageSaving">
+        <el-button circle text class="locale-select" :aria-label="t('nls.language')" :disabled="auth.languageSaving">
             <LanguageSolidIcon height="1em" aria-hidden="true" />
-        </button>
+        </el-button>
         <template #dropdown>
             <el-dropdown-menu>
                 <el-dropdown-item v-for="option in LOCALES" :key="option.key" :command="option.key"
@@ -46,10 +46,7 @@ async function handleLocaleChange(value: unknown) {
 .locale-select {
     min-width: 44px;
     min-height: 44px;
-    border: 0;
-    background: transparent;
     color: inherit;
-    font-size: x-large;
-    cursor: pointer;
+    font-size: 1.35rem;
 }
 </style>

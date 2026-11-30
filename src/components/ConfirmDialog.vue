@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Close, Select } from '@element-plus/icons-vue'
 import { computed } from 'vue';
 
 const props = defineProps<{
@@ -41,11 +42,11 @@ function handleConfirm() {
 
     <template #footer>
       <div class="dialog-footer">
-        <el-button @click="handleCancel">
+        <el-button :icon="Close" round plain @click="handleCancel">
           {{ cancelText || 'Cancel' }}
         </el-button>
 
-        <el-button :type="confirmType || 'primary'" :loading="loading" :disabled="confirmDisabled" @click="handleConfirm">
+        <el-button :type="confirmType || 'primary'" :icon="Select" round :loading="loading" :disabled="confirmDisabled" @click="handleConfirm">
           {{ confirmText || 'Confirm' }}
         </el-button>
       </div>

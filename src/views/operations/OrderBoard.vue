@@ -49,23 +49,13 @@ async function cancel(order: OrderResponse) {
       <h1>{{ t('ops.' + mode) }}</h1>
 
       <div class="ops-toolbar__actions">
-        <el-button type="default" @click="reload">
-          <el-icon class="pill-button__icon">
-            <Refresh />
-          </el-icon>
-          <span class="pill-button__text">
-            {{ t('ops.refresh') }}
-          </span>
+        <el-button :icon="Refresh" round plain @click="reload">
+          {{ t('ops.refresh') }}
         </el-button>
         <el-button
           v-if="mode === 'waiter' && auth.can('orders:create') && auth.can('orders:edit') && auth.can('items:view')"
-          type="primary" size="large" @click="$router.push({ name: 'order-new' })">
-          <el-icon class="pill-button__icon">
-            <Plus />
-          </el-icon>
-          <span class="pill-button__text">
-            {{ t('ops.newOrder') }}
-          </span>
+          type="primary" round :icon="Plus" @click="$router.push({ name: 'order-new' })">
+          {{ t('ops.newOrder') }}
         </el-button>
       </div>
     </div>

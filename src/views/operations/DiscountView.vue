@@ -1,8 +1,9 @@
 <script setup lang="ts">
+import { Back, Delete, Refresh, Select } from '@element-plus/icons-vue'
 import { computed, nextTick, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { isAxiosError } from 'axios'
-import { ElMessage } from 'element-plus'
+import { ElMessage, type InputInstance } from 'element-plus'
 import { discountApi, type Change, type Mode } from '@/api/discounts'
 import type { ApiError } from '@/api/types'
 import { useOperations, useQuery } from '@/composables/useOperations'
@@ -22,7 +23,7 @@ const saving = ref(false)
 const approval = ref(false)
 const identifier = ref('')
 const password = ref('')
-const approver = ref<HTMLInputElement>()
+const approver = ref<InputInstance>()
 const back = computed(() => route.query.from === 'cash' ? { name: 'checkout', params: { id: props.id } }
   : route.query.from === 'waiter' ? { name: 'order-tickets', params: { id: props.id } }
     : { name: 'dashboard' })
@@ -83,8 +84,8 @@ async function submit(operation: Change['operation']) {
 <template>
   <section class="ops-page discounts">
     <div class="ops-toolbar">
-      <RouterLink :to="back" class="el-button">{{ t('discount.back') }}</RouterLink>
-      <button type="button" class="el-button" :disabled="saving" @click="load">{{ t('ops.refresh') }}</button>
+      <el-button :to="back" tag="router-link" :icon="Back" round plain>{{ t('discount.back') }}</el-button>
+      <el-button :disabled="saving" @click="load" :icon="Refresh" round plain>{{ t('ops.refresh') }}</el-button>
     </div>
     <h1>{{ t('discount.title') }} <template v-if="state">· {{ state.folio }}</template></h1>
     <OperationState :loading="loading" :error="error" :empty="!state" @retry="load">
@@ -99,37 +100,35 @@ async function submit(operation: Change['operation']) {
         <form v-else @submit.prevent="submit('SET')">
           <p>{{ t('discount.limit', { limit }) }}</p>
           <label>{{ t('discount.target') }}
-            <select v-model="lineId" :disabled="saving">
-              <option :value="undefined">{{ t('discount.order') }}</option>
-              <option v-for="line in state.lines" :key="line.id" :value="line.id">
-                {{ line.quantity }} × {{ text(line.name, line.sku) }} (#{{ line.id }})
-              </option>
-            </select>
+            <el-select v-model="lineId" :disabled="saving" clearable :placeholder="t('discount.order')" :value-on-clear="() => undefined">
+              <el-option v-for="line in state.lines" :key="line.id" :value="line.id"
+                :label="`${line.quantity} × ${text(line.name, line.sku)} (#${line.id})`" />
+            </el-select>
           </label>
           <p v-if="selected">{{ t('discount.menuPrice') }}: {{ m(selected.gross) }}</p>
           <p v-if="currentDiscount > 0">{{ t('discount.applied') }}: {{ m(currentDiscount) }}</p>
           <p v-if="state.scope && state.scope !== (lineId == null ? 'ORDER' : 'ITEM')" role="status">{{ t('errorCodes.DISCOUNT_SCOPE_CONFLICT') }}</p>
-          <label>{{ t('discount.method') }}<select v-model="mode" :disabled="saving">
-            <option value="PERCENT">{{ t('discount.percent') }}</option><option value="AMOUNT">{{ t('ops.amount') }}</option>
-          </select></label>
+          <label>{{ t('discount.method') }}<el-select v-model="mode" :disabled="saving">
+            <el-option value="PERCENT" :label="t('discount.percent')" /><el-option value="AMOUNT" :label="t('ops.amount')" />
+          </el-select></label>
           <label>{{ t(mode === 'PERCENT' ? 'discount.percent' : 'ops.amount') }}
-            <input v-model.number="amount" :min="step" :step="step" :max="mode === 'PERCENT' ? 100 : undefined"
+            <el-input v-model.number="amount" :min="step" :step="step" :max="mode === 'PERCENT' ? 100 : undefined"
               type="number" required :disabled="saving" />
           </label>
-          <label>{{ t('ops.reason') }}<textarea v-model.trim="reason" maxlength="500" required :disabled="saving" /></label>
+          <label>{{ t('ops.reason') }}<el-input v-model.trim="reason" maxlength="500" required :disabled="saving" type="textarea" /></label>
           <fieldset v-if="approval" :disabled="saving">
             <legend>{{ t('discount.approval') }}</legend>
             <p>{{ t('errorCodes.DISCOUNT_APPROVAL_REQUIRED') }}</p>
-            <label>{{ t('discount.identifier') }}<input ref="approver" v-model.trim="identifier" maxlength="255" autocomplete="off" required /></label>
-            <label>{{ t('discount.password') }}<input v-model="password" type="password" autocomplete="off" maxlength="72" required /></label>
+            <label>{{ t('discount.identifier') }}<el-input ref="approver" v-model.trim="identifier" maxlength="255" autocomplete="off" required /></label>
+            <label>{{ t('discount.password') }}<el-input v-model="password" type="password" autocomplete="off" maxlength="72" required /></label>
           </fieldset>
           <p v-if="failure" role="alert">{{ failure }}</p>
           <div class="ops-toolbar">
-            <button class="el-button el-button--primary" type="submit" :disabled="saving || (state.scope != null && state.scope !== (lineId == null ? 'ORDER' : 'ITEM'))">
+            <el-button native-type="submit" :disabled="saving || (state.scope != null && state.scope !== (lineId == null ? 'ORDER' : 'ITEM'))" type="primary" :icon="Select" round>
               {{ t(approval ? 'discount.authorize' : 'discount.apply') }}
-            </button>
-            <button v-if="currentDiscount > 0 && state.scope === (lineId == null ? 'ORDER' : 'ITEM')"
-              class="el-button" type="button" :disabled="saving" @click="submit('REMOVE')">{{ t('discount.remove') }}</button>
+            </el-button>
+            <el-button v-if="currentDiscount > 0 && state.scope === (lineId == null ? 'ORDER' : 'ITEM')"
+              :disabled="saving" @click="submit('REMOVE')" type="danger" :icon="Delete" round plain>{{ t('discount.remove') }}</el-button>
           </div>
         </form>
       </template>
@@ -140,8 +139,6 @@ async function submit(operation: Change['operation']) {
 <style scoped>
 .discounts form, fieldset, label { display: grid; gap: .5rem; max-width: 34rem; }
 .discounts form { gap: .75rem; }
-select, input, textarea, button { min-height: 2.75rem; }
-select, input, textarea { padding: .4rem; width: 100%; box-sizing: border-box; }
 fieldset { padding: .75rem; border: 1px solid var(--el-border-color); border-radius: .5rem; }
 .summary { display: grid; grid-template-columns: 1fr auto; gap: .4rem; max-width: 34rem; }
 .summary dd { margin: 0; text-align: end; }

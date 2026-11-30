@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Delete, Plus, Refresh, Select } from '@element-plus/icons-vue'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { onBeforeRouteLeave } from 'vue-router'
 import { ElMessage } from 'element-plus'
@@ -99,21 +100,19 @@ function reload() {
     await load()
   })()
 }
-function input(key: string, kind: string | undefined, event: Event) {
-  if (!active.value) return
-  const element = event.target as HTMLInputElement
-  active.value[key] = kind === 'checkbox' ? element.checked : element.type === 'number' ? element.valueAsNumber : element.value
+function updateField(key: string, value: unknown) {
+  if (active.value && editable.value && !saving.value) active.value[key] = value
 }
-function change(select: Event, key: string, options: Field[2]) {
-  if (!active.value) return
-  const value = (select.target as HTMLSelectElement).value
-  active.value[key] = options?.find((option) => String(option) === value)
+function numberField(key: string, value: string | number) {
+  updateField(key, value === '' ? '' : Number(value))
 }
-function methodChange(method: PaymentMethod, e: Event) {
+function selectValue(value: unknown) {
+  return typeof value === 'string' || typeof value === 'number' ? value : undefined
+}
+function methodChange(method: PaymentMethod, value: Provider | 'DISABLED') {
   if (!methods.value) return
-  const value = (e.target as HTMLSelectElement).value as Provider | ''
-  if (value) methods.value[method] = value
-  else delete methods.value[method]
+  if (value === 'DISABLED') delete methods.value[method]
+  else methods.value[method] = value
 }
 function methodLabelChange(method: PaymentMethod, value: Translations) {
   if (!draft.value) return
@@ -144,107 +143,112 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', beforeUnload))
   <section class="ops-page">
     <div class="ops-toolbar">
       <h1>{{ t('settings.title') }}</h1>
-      <el-button :disabled="saving || loading" @click="reload">{{ t('ops.refresh') }}</el-button>
+      <el-button :disabled="saving || loading" :icon="Refresh" round plain @click="reload">{{ t('ops.refresh') }}</el-button>
     </div>
     <OperationState :loading="loading" :error="error" :empty="!draft" @retry="reload">
       <div v-if="draft && active" class="settings-layout">
-        <form @submit.prevent="save">
+        <div>
           <label class="field">
             <span>{{ t('settings.section') }}</span>
-            <select v-model="section" :disabled="saving">
-              <option v-for="key in sections" :key="key" :value="key">
-                {{ t('settings.sections.' + key) }}{{ dirty(key) ? ' •' : '' }}
-              </option>
-            </select>
+            <el-select v-model="section" :disabled="saving">
+              <el-option v-for="key in sections" :key="key" :value="key"
+                :label="t('settings.sections.' + key) + (dirty(key) ? ' •' : '')" />
+            </el-select>
           </label>
-          <h2>{{ t('settings.sections.' + section) }}</h2>
-          <el-alert v-if="failure" :title="failure" type="error" :closable="false" show-icon />
-          <fieldset :disabled="!editable || saving" class="fields">
-            <label v-for="[key, kind, options] in fields[section]" :key="key" class="field" :class="{ toggle: kind === 'checkbox' }">
-              <span>{{ t('settings.fields.' + key) }}</span>
-              <textarea v-if="kind === 'textarea'" :value="String(active[key] ?? '')" rows="3" @input="input(key, kind, $event)" />
-              <select v-else-if="kind === 'select'" :value="active[key]" @change="change($event, key, options)">
-                <option v-for="option in options" :key="option" :value="option">
-                  {{ typeof option === 'number' ? option : t('settings.options.' + option) }}
-                </option>
-              </select>
-              <input v-else-if="kind === 'checkbox'" type="checkbox" :checked="Boolean(active[key])" @change="input(key, kind, $event)" />
-              <input v-else-if="kind === 'rate' || kind === 'minutes' || kind === 'money'" type="number"
-                :step="kind === 'rate' ? 0.0001 : kind === 'money' ? 0.01 : 1" :min="kind === 'minutes' ? 1 : 0"
-                :max="kind === 'rate' ? 1 : kind === 'minutes' ? 1440 : 99999999.99"
-                :value="active[key]" required @input="input(key, kind, $event)" />
-              <input v-else :type="kind === 'zone' ? 'text' : kind ?? 'text'" :value="String(active[key] ?? '')"
-                :maxlength="key === 'currency' ? 3 : key === 'symbol' ? 8 : key.endsWith('Separator') ? 1 : undefined"
-                :pattern="key === 'currency' ? '[A-Z]{3}' : undefined"
-                :required="['name', 'timeZone', 'currency', 'symbol', 'decimalSeparator'].includes(key)"
-                @input="input(key, kind, $event)" />
-            </label>
-            <section v-if="section === 'billing' && taxes && tips" class="full">
-              <h3>{{ t('settings.fields.taxes') }}</h3>
-              <p>{{ t('settings.rateHint') }}</p>
-              <div v-for="(tax, index) in taxes" :key="index" class="fields row">
-                <label class="field">{{ t('settings.fields.name') }}<input v-model="tax.name" required maxlength="80" /></label>
-                <label class="field">{{ t('settings.fields.rate') }}<input v-model.number="tax.rate" type="number" min="0" max="1" step="0.0001" required /></label>
-                <label class="field toggle">{{ t('settings.fields.active') }}<input v-model="tax.active" type="checkbox" /></label>
-                <button type="button" @click="taxes.splice(index, 1)">{{ t('settings.remove') }}</button>
-              </div>
-              <button type="button" :disabled="taxes.length >= 12" @click="taxes.push({ name: '', rate: 0, active: true })">{{ t('settings.addTax') }}</button>
-              <h3>{{ t('settings.fields.suggestedTips') }}</h3>
-              <div v-for="(_, index) in tips" :key="index" class="fields row">
-                <label class="field">{{ t('settings.fields.rate') }}<input v-model.number="tips[index]" type="number" min="0" max="1" step="0.0001" required /></label>
-                <button type="button" @click="tips.splice(index, 1)">{{ t('settings.remove') }}</button>
-              </div>
-              <button type="button" :disabled="tips.length >= 8" @click="tips.push(0)">{{ t('settings.addTip') }}</button>
-            </section>
-            <template v-if="section === 'payments' && methods">
-              <h3 class="full">{{ t('settings.fields.methods') }}</h3>
-              <label v-for="method in paymentMethods" :key="method" class="field">
-                {{ t('ops.method.' + method) }}
-                <select :value="methods[method] || ''" @change="methodChange(method, $event)">
-                  <option value="">{{ t('settings.options.DISABLED') }}</option>
-                  <option :value="method === 'CASH' ? 'CASH' : 'SIMULATED'">{{ t('settings.options.' + (method === 'CASH' ? 'CASH' : 'SIMULATED')) }}</option>
-                </select>
+          <el-form :disabled="!editable || saving" @submit.prevent="save">
+            <h2>{{ t('settings.sections.' + section) }}</h2>
+            <el-alert v-if="failure" :title="failure" type="error" :closable="false" show-icon />
+            <fieldset :disabled="!editable || saving" class="fields">
+              <label v-for="[key, kind, options] in fields[section]" :key="key" class="field" :class="{ toggle: kind === 'checkbox' }">
+                <span>{{ t('settings.fields.' + key) }}</span>
+                <el-input v-if="kind === 'textarea'" type="textarea" :model-value="String(active[key] ?? '')"
+                  :rows="3" @update:model-value="updateField(key, $event)" />
+                <el-select v-else-if="kind === 'select'" :model-value="selectValue(active[key])"
+                  @update:model-value="updateField(key, $event)">
+                  <el-option v-for="option in options" :key="option" :value="option"
+                    :label="typeof option === 'number' ? String(option) : t('settings.options.' + option)" />
+                </el-select>
+                <el-switch v-else-if="kind === 'checkbox'" :model-value="Boolean(active[key])"
+                  :aria-label="t('settings.fields.' + key)" @update:model-value="updateField(key, $event)" />
+                <el-input v-else-if="kind === 'rate' || kind === 'minutes' || kind === 'money'" type="number"
+                  :step="kind === 'rate' ? 0.0001 : kind === 'money' ? 0.01 : 1" :min="kind === 'minutes' ? 1 : 0"
+                  :max="kind === 'rate' ? 1 : kind === 'minutes' ? 1440 : 99999999.99"
+                  :model-value="String(active[key] ?? '')" required @update:model-value="numberField(key, $event)" />
+                <el-input v-else :type="kind === 'zone' ? 'text' : kind ?? 'text'" :model-value="String(active[key] ?? '')"
+                  :maxlength="key === 'currency' ? 3 : key === 'symbol' ? 8 : key.endsWith('Separator') ? 1 : undefined"
+                  :pattern="key === 'currency' ? '[A-Z]{3}' : undefined"
+                  :required="['name', 'timeZone', 'currency', 'symbol', 'decimalSeparator'].includes(key)"
+                  @update:model-value="updateField(key, $event)" />
               </label>
-              <NlsInput v-for="method in paymentMethods" :key="'label-' + method" :value="methodLabels?.[method]"
-                :label="t('nls.paymentLabel', { method: t('ops.method.' + method) })"
-                :default-language="String(snapshot?.settings.regional.language ?? 'es')" :maxlength="80"
-                @change="methodLabelChange(method, $event)" />
-            </template>
-            <template v-if="section === 'orders' && enabledTypes">
-              <label class="field full">
-                {{ t('settings.fields.order_number_pattern') }}
-                <input v-model="draft.orders.order_number_pattern" maxlength="255" required
-                  :aria-invalid="invalidFolio" aria-describedby="folio-help folio-example" />
-              </label>
-              <p id="folio-help" class="full">{{ t('settings.folioHelp') }}</p>
-              <p id="folio-example" class="full" aria-live="polite">
-                {{ folioPreview ? t('settings.folioExample', { folio: folioPreview }) : t('errorCodes.INVALID_ORDER_NUMBER_PATTERN') }}
-              </p>
-              <h3 class="full">{{ t('settings.fields.types') }}</h3>
-              <label v-for="type in orderTypes" :key="type" class="field toggle">
-                {{ t('settings.options.' + type) }}
-                <input type="checkbox" :checked="enabledTypes.includes(type)"
-                  @change="toggleType(type, ($event.target as HTMLInputElement).checked)" />
-              </label>
-            </template>
-            <template v-if="section === 'hours' && hours">
-              <p class="full">{{ t('settings.hoursHint') }}</p>
-              <section v-for="day in days" :key="day" class="full">
-                <h3>{{ t('settings.days.' + day) }}</h3>
-                <div v-for="(slot, index) in hours[day]" :key="index" class="fields row">
-                  <label class="field">{{ t('settings.fields.from') }}<input v-model="slot.from" type="time" required /></label>
-                  <label class="field">{{ t('settings.fields.to') }}<input v-model="slot.to" type="time" required /></label>
-                  <button type="button" @click="hours[day]?.splice(index, 1)">{{ t('settings.remove') }}</button>
+              <section v-if="section === 'billing' && taxes && tips" class="full">
+                <h3>{{ t('settings.fields.taxes') }}</h3>
+                <p>{{ t('settings.rateHint') }}</p>
+                <div v-for="(tax, index) in taxes" :key="index" class="fields row">
+                  <label class="field">{{ t('settings.fields.name') }}<el-input v-model="tax.name" required maxlength="80" /></label>
+                  <label class="field">{{ t('settings.fields.rate') }}<el-input v-model.number="tax.rate" type="number" min="0" max="1" step="0.0001" required /></label>
+                  <el-checkbox v-model="tax.active">{{ t('settings.fields.active') }}</el-checkbox>
+                  <el-button @click="taxes.splice(index, 1)" type="danger" :icon="Delete" round plain>{{ t('settings.remove') }}</el-button>
                 </div>
-                <button type="button" :disabled="(hours[day]?.length ?? 0) >= 6" @click="addHours(day)">{{ t('settings.addHours') }}</button>
+                <el-button :disabled="taxes.length >= 12" @click="taxes.push({ name: '', rate: 0, active: true })" :icon="Plus" round plain>{{ t('settings.addTax') }}</el-button>
+                <h3>{{ t('settings.fields.suggestedTips') }}</h3>
+                <div v-for="(_, index) in tips" :key="index" class="fields row">
+                  <label class="field">{{ t('settings.fields.rate') }}<el-input v-model.number="tips[index]" type="number" min="0" max="1" step="0.0001" required /></label>
+                  <el-button @click="tips.splice(index, 1)" type="danger" :icon="Delete" round plain>{{ t('settings.remove') }}</el-button>
+                </div>
+                <el-button :disabled="tips.length >= 8" @click="tips.push(0)" :icon="Plus" round plain>{{ t('settings.addTip') }}</el-button>
               </section>
-            </template>
-          </fieldset>
-          <p v-if="hasChanges" aria-live="polite">{{ t('settings.unsaved') }}</p>
-          <el-button v-if="editable" type="primary" native-type="submit" :loading="saving" :disabled="!dirty(section) || invalidFolio">
-            {{ t('settings.saveSection') }}
-          </el-button>
-        </form>
+              <template v-if="section === 'payments' && methods">
+                <h3 class="full">{{ t('settings.fields.methods') }}</h3>
+                <label v-for="method in paymentMethods" :key="method" class="field">
+                  {{ t('ops.method.' + method) }}
+                  <el-select :model-value="methods[method] ?? 'DISABLED'" @change="methodChange(method, $event)">
+                    <el-option value="DISABLED" :label="t('settings.options.DISABLED')" />
+                    <el-option :value="method === 'CASH' ? 'CASH' : 'SIMULATED'"
+                      :label="t('settings.options.' + (method === 'CASH' ? 'CASH' : 'SIMULATED'))" />
+                  </el-select>
+                </label>
+                <NlsInput v-for="method in paymentMethods" :key="'label-' + method" :value="methodLabels?.[method]"
+                  :label="t('nls.paymentLabel', { method: t('ops.method.' + method) })"
+                  :default-language="String(snapshot?.settings.regional.language ?? 'es')" :maxlength="80" :disabled="!editable || saving"
+                  @change="methodLabelChange(method, $event)" />
+              </template>
+              <template v-if="section === 'orders' && enabledTypes">
+                <label class="field full">
+                  {{ t('settings.fields.order_number_pattern') }}
+                  <el-input :model-value="String(draft.orders.order_number_pattern ?? '')" maxlength="255" required
+                    @update:model-value="draft.orders.order_number_pattern = $event"
+                    :aria-invalid="invalidFolio" aria-describedby="folio-help folio-example" />
+                </label>
+                <p id="folio-help" class="full">{{ t('settings.folioHelp') }}</p>
+                <p id="folio-example" class="full" aria-live="polite">
+                  {{ folioPreview ? t('settings.folioExample', { folio: folioPreview }) : t('errorCodes.INVALID_ORDER_NUMBER_PATTERN') }}
+                </p>
+                <h3 class="full">{{ t('settings.fields.types') }}</h3>
+                <el-checkbox v-for="type in orderTypes" :key="type" :model-value="enabledTypes.includes(type)"
+                  @change="toggleType(type, Boolean($event))">
+                  {{ t('settings.options.' + type) }}
+                </el-checkbox>
+              </template>
+              <template v-if="section === 'hours' && hours">
+                <p class="full">{{ t('settings.hoursHint') }}</p>
+                <section v-for="day in days" :key="day" class="full">
+                  <h3>{{ t('settings.days.' + day) }}</h3>
+                  <div v-for="(slot, index) in hours[day]" :key="index" class="fields row">
+                    <label class="field">{{ t('settings.fields.from') }}<el-input v-model="slot.from" type="time" required /></label>
+                    <label class="field">{{ t('settings.fields.to') }}<el-input v-model="slot.to" type="time" required /></label>
+                    <el-button @click="hours[day]?.splice(index, 1)" type="danger" :icon="Delete" round plain>{{ t('settings.remove') }}</el-button>
+                  </div>
+                  <el-button :disabled="(hours[day]?.length ?? 0) >= 6" @click="addHours(day)" :icon="Plus" round plain>{{ t('settings.addHours') }}</el-button>
+                </section>
+              </template>
+            </fieldset>
+            <p v-if="hasChanges" aria-live="polite">{{ t('settings.unsaved') }}</p>
+            <el-button v-if="editable" type="primary" native-type="submit" round :icon="Select"
+              :loading="saving" :disabled="!dirty(section) || invalidFolio">
+              {{ t('settings.saveSection') }}
+            </el-button>
+          </el-form>
+        </div>
 
         <aside class="preview" aria-live="polite">
           <h2>{{ t('settings.preview') }}</h2>
@@ -274,10 +278,5 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', beforeUnload))
 .fields.row { align-items: end; }
 .preview { position: sticky; top: 5rem; }
 .sample-receipt { border: 1px dashed var(--el-border-color); padding: 1rem; overflow-wrap: anywhere; white-space: pre-line; }
-:is(input:not([type="checkbox"]), select, textarea, button:not(.el-button)) {
-  min-height: 44px; max-width: 100%; color: var(--el-text-color-primary); font: inherit;
-  background: var(--el-bg-color); border: 1px solid var(--el-border-color); border-radius: 6px; padding: .45rem .6rem;
-}
-input[type="checkbox"] { width: 24px; height: 24px; flex-shrink: 0; }
 @media (max-width: 760px) { .settings-layout { grid-template-columns: minmax(0, 1fr); } .preview { position: static; } }
 </style>

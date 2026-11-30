@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Close, EditPen, Refresh, Search, Select } from '@element-plus/icons-vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { adjustmentKinds, inventoryApi, type AdjustKind, type Stock } from '@/api/inventory'
 import { operations } from '@/api/operations'
@@ -61,14 +62,14 @@ async function adjust() {
     <h1>{{ t('inventory.title') }}</h1>
     <p v-if="list.value.value?.enabled === false" role="status">{{ t('inventory.disabled') }}</p>
     <div class="ops-toolbar">
-      <label><input v-model="low" type="checkbox" @change="page = 0" /> {{ t('inventory.low') }}</label>
-      <button class="el-button" type="button" @click="list.load">{{ t('ops.refresh') }}</button>
+      <el-checkbox v-model="low" @change="page = 0">{{ t('inventory.low') }}</el-checkbox>
+      <el-button @click="list.load" :icon="Refresh" round plain>{{ t('ops.refresh') }}</el-button>
     </div>
     <p v-if="failure" role="alert">{{ failure }}</p>
     <OperationState :loading="list.loading.value" :error="list.error.value" :empty="!list.value.value?.items.length" @retry="list.load">
       <ul class="stock-list">
         <li v-for="row in list.value.value?.items" :key="row.itemId">
-          <button class="el-button" type="button" @click="choose(row)" :aria-pressed="chosen?.itemId === row.itemId">{{ text(row.name, row.sku) }}</button>
+          <el-button @click="choose(row)" :aria-pressed="chosen?.itemId === row.itemId" round plain>{{ text(row.name, row.sku) }}</el-button>
           <span>{{ format.format(row.onHand) }} {{ row.unit }}</span>
           <el-tag v-if="row.soldOut" type="danger">{{ t('pos.soldOut') }}</el-tag>
           <el-tag v-else-if="row.low" type="warning">{{ t('inventory.low') }}</el-tag>
@@ -80,17 +81,17 @@ async function adjust() {
       <h2>{{ text(chosen.name, chosen.sku) }}</h2>
       <p>{{ t('inventory.onHand') }}: {{ format.format(chosen.onHand) }} {{ chosen.unit }} · {{ t('inventory.lowAt') }}: {{ format.format(chosen.lowAt) }} {{ chosen.unit }}</p>
       <div v-if="can('inventory:manage')" class="ops-toolbar">
-        <button class="el-button" type="button" @click="configure(chosen.itemId, text(chosen.name, chosen.sku), chosen)">{{ t('ops.edit') }}</button>
-        <button class="el-button" type="button" @click="movement">{{ t('inventory.adjust') }}</button>
+        <el-button @click="configure(chosen.itemId, text(chosen.name, chosen.sku), chosen)" :icon="EditPen" round plain>{{ t('ops.edit') }}</el-button>
+        <el-button @click="movement" :icon="EditPen" round plain>{{ t('inventory.adjust') }}</el-button>
       </div>
       <form v-if="adjustment" @submit.prevent="adjust">
-        <label>{{ t('inventory.adjust') }}<select v-model="adjustment.kind">
-          <option v-for="kind in adjustmentKinds" :key="kind" :value="kind">{{ t('inventory.kind.' + kind) }}</option>
-        </select></label>
-        <label>{{ t('inventory.quantity') }}<input v-model.number="adjustment.quantity" required type="number" min="0.0001" step="0.0001" /></label>
-        <label>{{ t('ops.reason') }}<input v-model.trim="adjustment.reason" required maxlength="500" /></label>
-        <button class="el-button el-button--primary" type="submit" :disabled="saving">{{ t('ops.confirm') }}</button>
-        <button class="el-button" type="button" @click="adjustment = undefined">{{ t('common.cancel') }}</button>
+        <label>{{ t('inventory.adjust') }}<el-select v-model="adjustment.kind">
+          <el-option v-for="kind in adjustmentKinds" :key="kind" :value="kind" :label="t('inventory.kind.' + kind)" />
+        </el-select></label>
+        <label>{{ t('inventory.quantity') }}<el-input v-model.number="adjustment.quantity" required type="number" min="0.0001" step="0.0001" /></label>
+        <label>{{ t('ops.reason') }}<el-input v-model.trim="adjustment.reason" required maxlength="500" /></label>
+        <el-button native-type="submit" :disabled="saving" type="primary" :icon="Select" round>{{ t('ops.confirm') }}</el-button>
+        <el-button @click="adjustment = undefined" :icon="Close" round plain>{{ t('common.cancel') }}</el-button>
       </form>
       <h3>{{ t('inventory.movements') }}</h3>
       <OperationState :loading="ledger.loading.value" :error="ledger.error.value" :empty="!ledger.value.value?.movements.length" @retry="ledger.load">
@@ -105,25 +106,25 @@ async function adjust() {
     <article v-if="can('inventory:manage') && can('items:view')">
       <h2>{{ t('inventory.track') }}</h2>
       <form @submit.prevent="search.load">
-        <label>{{ t('inventory.sku') }}<input v-model.trim="sku" required maxlength="255" /></label>
-        <button class="el-button" type="submit">{{ t('pos.search') }}</button>
+        <label>{{ t('inventory.sku') }}<el-input v-model.trim="sku" required maxlength="255" /></label>
+        <el-button native-type="submit" :icon="Search" round plain>{{ t('pos.search') }}</el-button>
       </form>
       <OperationState v-if="search.loading.value || search.error.value || search.value.value" :loading="search.loading.value"
         :error="search.error.value" :empty="!search.value.value?.length" @retry="search.load">
-        <button v-for="item in search.value.value" :key="item.id" type="button" class="el-button"
-          @click="item.id && configure(item.id, text(item.displayName, item.sku), list.value.value?.items.find(row => row.itemId === item.id))">
+        <el-button v-for="item in search.value.value" :key="item.id"
+          @click="item.id && configure(item.id, text(item.displayName, item.sku), list.value.value?.items.find(row => row.itemId === item.id))" round plain>
           {{ text(item.displayName, item.sku) }}
-        </button>
+        </el-button>
       </OperationState>
     </article>
     <article v-if="form">
       <h2>{{ form.name }}</h2>
       <form @submit.prevent="track">
-        <label>{{ t('inventory.unit') }}<input v-model.trim="form.unit" required maxlength="20" :readonly="form.locked" /></label>
-        <label>{{ t('inventory.unitsPerSale') }}<input v-model.number="form.unitsPerSale" required type="number" min="0.0001" step="0.0001" /></label>
-        <label>{{ t('inventory.lowAt') }}<input v-model.number="form.lowAt" required type="number" min="0" step="0.0001" /></label>
-        <button class="el-button el-button--primary" type="submit" :disabled="saving">{{ t('ops.confirm') }}</button>
-        <button class="el-button" type="button" @click="form = undefined">{{ t('common.cancel') }}</button>
+        <label>{{ t('inventory.unit') }}<el-input v-model.trim="form.unit" required maxlength="20" :readonly="form.locked" /></label>
+        <label>{{ t('inventory.unitsPerSale') }}<el-input v-model.number="form.unitsPerSale" required type="number" min="0.0001" step="0.0001" /></label>
+        <label>{{ t('inventory.lowAt') }}<el-input v-model.number="form.lowAt" required type="number" min="0" step="0.0001" /></label>
+        <el-button native-type="submit" :disabled="saving" type="primary" :icon="Select" round>{{ t('ops.confirm') }}</el-button>
+        <el-button @click="form = undefined" :icon="Close" round plain>{{ t('common.cancel') }}</el-button>
       </form>
     </article>
   </section>
@@ -133,8 +134,6 @@ async function adjust() {
 article { margin-block: 1rem; padding: 1rem; border: 1px solid var(--el-border-color); border-radius: .6rem; }
 form { display: flex; flex-wrap: wrap; align-items: end; gap: .75rem; margin-block: .75rem; }
 form label { display: grid; gap: .25rem; max-width: 100%; }
-input:not([type=checkbox]), select, button { min-height: 2.75rem; }
-input, select { padding: .3rem; }
 .stock-list { padding: 0; }
 .stock-list li { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; padding-block: .3rem; }
 </style>

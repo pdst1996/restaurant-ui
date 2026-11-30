@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Back, CreditCard, PriceTag, Printer, Refresh, RefreshLeft, Wallet } from '@element-plus/icons-vue'
 import { computed, ref, watch } from 'vue'
 import { isAxiosError } from 'axios'
 import { ElMessage } from 'element-plus'
@@ -151,12 +152,12 @@ function printReceipt() { window.print() }
 <template>
   <section class="ops-page checkout">
     <div class="ops-toolbar checkout-controls">
-      <RouterLink class="el-button" :to="{ name: 'cash' }">{{ t('ops.backToCash') }}</RouterLink>
-      <RouterLink v-if="auth.can('shifts:open') || auth.can('shifts:view_all')" class="el-button" :to="{ name: 'cash-shifts' }">{{ t('shift.title') }}</RouterLink>
-      <el-button :disabled="submitting || saving" @click="load">{{ t('ops.refresh') }}</el-button>
-      <RouterLink v-if="value?.order.status === 'SERVED' && auth.can('discounts:apply') && !attempt && !submitting"
-        :to="{ name: 'discounts', params: { id }, query: { from: 'cash' } }" class="el-button">{{ t('discount.title') }}</RouterLink>
-      <el-button v-if="closed" type="primary" @click="printReceipt">{{ t('ops.printReceipt') }}</el-button>
+      <el-button :to="{ name: 'cash' }" tag="router-link" :icon="Back" round plain>{{ t('ops.backToCash') }}</el-button>
+      <el-button v-if="auth.can('shifts:open') || auth.can('shifts:view_all')" :to="{ name: 'cash-shifts' }" tag="router-link" :icon="Wallet" round plain>{{ t('shift.title') }}</el-button>
+      <el-button :disabled="submitting || saving" @click="load" :icon="Refresh" round plain>{{ t('ops.refresh') }}</el-button>
+      <el-button v-if="value?.order.status === 'SERVED' && auth.can('discounts:apply') && !attempt && !submitting"
+        :to="{ name: 'discounts', params: { id }, query: { from: 'cash' } }" tag="router-link" :icon="PriceTag" round plain>{{ t('discount.title') }}</el-button>
+      <el-button v-if="closed" type="primary" @click="printReceipt" :icon="Printer" round>{{ t('ops.printReceipt') }}</el-button>
     </div>
     <h1 class="checkout-controls">{{ t('ops.checkout') }}</h1>
     <OperationState :loading="loading" :error="error" :empty="!value" @retry="load">
@@ -251,7 +252,7 @@ function printReceipt() { window.print() }
                 </el-form-item>
               </div>
               <div class="ops-actions">
-                <el-button type="primary" native-type="submit" :loading="submitting">{{ t(attempt ? 'ops.retryPayment' : 'ops.addPayment') }}</el-button>
+                <el-button type="primary" native-type="submit" :loading="submitting" :icon="CreditCard" round>{{ t(attempt ? 'ops.retryPayment' : 'ops.addPayment') }}</el-button>
               </div>
             </el-form>
           </section>
@@ -276,7 +277,7 @@ function printReceipt() { window.print() }
             <el-table-column v-if="auth.can('payments:refund')" :label="t('ops.actions')" min-width="130">
               <template #default="{ row }">
                 <el-button v-if="row.status === 'COMPLETED' || row.status === 'PENDING'" type="danger" text
-                  :disabled="saving || submitting" @click="refund(row)">{{ t(row.status === 'PENDING' ? 'ops.voidPayment' : 'ops.refund') }}</el-button>
+                  :disabled="saving || submitting" @click="refund(row)" :icon="RefreshLeft">{{ t(row.status === 'PENDING' ? 'ops.voidPayment' : 'ops.refund') }}</el-button>
                 <span v-else-if="row.refundReason">{{ row.refundReason }}</span>
               </template>
             </el-table-column>

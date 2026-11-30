@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Close, EditPen, Plus, Select } from '@element-plus/icons-vue'
 import { ref } from 'vue'
 import { operations, rolePath, type Role, type RoleInput } from '@/api/operations'
 import { useOperations, useMutation, useQuery } from '@/composables/useOperations'
@@ -44,7 +45,7 @@ async function save() {
 <template>
   <section class="ops-page">
     <h1>{{ t('ops.roles') }}</h1>
-    <div class="ops-toolbar"><el-button type="primary" :disabled="loading || !!error" @click="open()">{{ t('ops.newRole') }}</el-button></div>
+    <div class="ops-toolbar"><el-button type="primary" :disabled="loading || !!error" @click="open()" :icon="Plus" round>{{ t('ops.newRole') }}</el-button></div>
     <OperationState :loading="loading" :error="error" :empty="!value?.roles.length" @retry="load">
       <el-table :data="value?.roles" row-key="id">
         <el-table-column prop="name" :label="t('ops.role')" min-width="135" />
@@ -55,7 +56,7 @@ async function save() {
           <template #default="{ row }">{{ row.permissions?.length ?? 0 }}</template>
         </el-table-column>
         <el-table-column :label="t('ops.actions')" min-width="130">
-          <template #default="{ row }"><el-button text @click="open(row)">{{ t(row.name === 'admin' ? 'ops.details' : 'ops.edit') }}</el-button></template>
+          <template #default="{ row }"><el-button text @click="open(row)" :icon="EditPen">{{ t(row.name === 'admin' ? 'ops.details' : 'ops.edit') }}</el-button></template>
         </el-table-column>
       </el-table>
     </OperationState>
@@ -75,8 +76,8 @@ async function save() {
           </el-checkbox-group>
         </el-form-item>
         <div v-if="editing?.name !== 'admin'" class="ops-actions">
-          <el-button @click="dialog = false">{{ t('common.cancel') }}</el-button>
-          <el-button type="primary" native-type="submit" :loading="saving">{{ t('ops.save') }}</el-button>
+          <el-button @click="dialog = false" :icon="Close" round plain>{{ t('common.cancel') }}</el-button>
+          <el-button type="primary" native-type="submit" :loading="saving" :icon="Select" round>{{ t('ops.save') }}</el-button>
         </div>
       </el-form>
     </el-dialog>

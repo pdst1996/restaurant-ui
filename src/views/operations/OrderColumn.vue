@@ -6,7 +6,9 @@ import { useOperations, usePaged } from '@/composables/useOperations'
 import { useAuthStore } from '@/stores/auth'
 import { pinia } from '@/stores'
 import OperationState from '@/components/OperationState.vue'
-import { KnifeFork } from '@element-plus/icons-vue'
+import { ArrowRight, Clock, CreditCard, Delete, Dish, EditPen } from '@element-plus/icons-vue'
+import IconTable from '~icons/material-symbols/table-restaurant-rounded'
+
 
 const props = defineProps<{
   mode: 'kitchen' | 'waiter' | 'cash'
@@ -45,9 +47,8 @@ function next(order: OrderResponse): OrderStatus | undefined {
       <el-card v-for="order in rows" :key="order.id" shadow="never" class="board-card">
         <h3>{{ order.orderNumber }}</h3>
         <el-tag type="primary">
-          <p><el-icon>
-              <KnifeFork />
-            </el-icon>{{ order.togo ? t('ops.takeaway') : order.table?.tableName ?? t('ops.noTable') }} </p>
+          <IconTable />&nbsp;<span>{{ order.togo ? t('ops.takeaway') : order.table?.tableName ?? t('ops.noTable') }}
+          </span>
         </el-tag>
         · {{
           date(order.createdAt)
@@ -60,7 +61,7 @@ function next(order: OrderResponse): OrderStatus | undefined {
             {{ line.quantity }} × {{ name(line.item?.displayName, line.item?.sku) }}
             <span v-if="line.size"> · {{ name(line.size.displayName, line.size.sizeKey) }}</span>
             <span v-for="attr in line.attributes" :key="attr.id"> · {{ name(attr.displayName, attr.attributeKey)
-              }}</span>
+            }}</span>
             <span v-if="line.notes"> — {{ line.notes }}</span>
           </li>
         </ul>
@@ -71,23 +72,26 @@ function next(order: OrderResponse): OrderStatus | undefined {
         </p>
         <p v-if="order.notes">{{ order.notes }}</p>
         <div class="ops-actions">
-          <el-button v-if="next(order)" type="primary" size="small" :disabled="saving"
+          <el-button v-if="next(order)" type="primary" size="small" round :icon="ArrowRight" :disabled="saving"
             @click="$emit('change', order, next(order)!)">
             {{ t('ops.transition.' + next(order)) }}
           </el-button>
-          <RouterLink v-if="mode === 'cash' && order.id" class="el-button el-button--primary el-button--large"
-            size="large" :to="{ name: 'checkout', params: { id: order.id } }">{{ t(order.status === 'PAID' ?
+          <el-button v-if="mode === 'cash' && order.id" size="large"
+            :to="{ name: 'checkout', params: { id: order.id } }" type="primary" tag="router-link" :icon="CreditCard"
+            round>{{ t(order.status === 'PAID' ?
               'ops.receipt' :
-              'ops.checkout') }}</RouterLink>
-          <RouterLink v-if="mode === 'waiter' && order.id && auth.can('orders:edit')" class="el-button el-button--small"
-            :to="{ name: 'order-edit', params: { id: order.id } }">{{ t('ops.edit') }}</RouterLink>
-          <RouterLink
+              'ops.checkout') }}</el-button>
+          <el-button v-if="mode === 'waiter' && order.id && auth.can('orders:edit')"
+            :to="{ name: 'order-edit', params: { id: order.id } }" size="small" tag="router-link" :icon="EditPen" round
+            plain>{{ t('ops.edit') }}</el-button>
+          <el-button
             v-if="order.id && (mode === 'waiter' || (mode === 'cash' && auth.can('orders:reopen_paid') && auth.can('orders:serve')))"
-            :to="{ name: 'order-tickets', params: { id: order.id } }" class="el-button el-button--small">{{
-              t('kitchen.orderTickets') }}</RouterLink>
-          <el-button v-if="mode === 'waiter' && auth.can('orders:cancel')" size="small" type="danger" plain
-            :disabled="saving" @click="$emit('cancel', order)">{{ t('ops.cancelOrder') }}</el-button>
-          <el-button size="small" text @click="$emit('history', order)">{{ t('ops.history') }}</el-button>
+            :to="{ name: 'order-tickets', params: { id: order.id } }" size="small" tag="router-link" :icon="Dish" round
+            plain>{{
+              t('kitchen.orderTickets') }}</el-button>
+          <el-button v-if="mode === 'waiter' && auth.can('orders:cancel')" size="small" type="danger" :icon="Delete"
+            round plain :disabled="saving" @click="$emit('cancel', order)">{{ t('ops.cancelOrder') }}</el-button>
+          <el-button size="small" text :icon="Clock" @click="$emit('history', order)">{{ t('ops.history') }}</el-button>
         </div>
       </el-card>
     </OperationState>

@@ -28,8 +28,7 @@ watch(() => props.defaultLanguage, (language, previous) => {
   if (selected.value === previous) selected.value = language
 })
 
-function update(event: Event) {
-  const text = (event.target as HTMLInputElement | HTMLTextAreaElement).value
+function update(text: string) {
   const next = { ...values.value }
   if (text) next[selected.value] = text
   else delete next[selected.value]
@@ -43,14 +42,13 @@ function update(event: Event) {
     <legend>{{ label }}<span v-if="required" aria-hidden="true"> *</span></legend>
     <div class="entry">
       <label class="sr-only" :for="id + '-language'">{{ t('nls.language') }}</label>
-      <select :id="id + '-language'" v-model="selected">
-        <option v-for="{ key, label: language } in languages" :key="key" :value="key">
-          {{ language }} · {{ t(complete(key) ? 'nls.complete' : 'nls.missing') }}
-        </option>
-      </select>
+      <el-select :id="id + '-language'" v-model="selected" :disabled="disabled">
+        <el-option v-for="{ key, label: language } in languages" :key="key" :value="key"
+          :label="`${language} · ${t(complete(key) ? 'nls.complete' : 'nls.missing')}`" />
+      </el-select>
       <label class="sr-only" :for="id + '-text'">{{ label }}</label>
-      <component :is="mode === 'textarea' ? 'textarea' : 'input'" :id="id + '-text'"
-        :value="values[selected] ?? ''" :maxlength="maxlength" :lang="selected"
+      <el-input :type="mode === 'textarea' ? 'textarea' : 'text'" :id="id + '-text'"
+        :model-value="values[selected] ?? ''" :maxlength="maxlength" :lang="selected" :disabled="disabled"
         :required="required && selected === defaultLanguage"
         :aria-invalid="Boolean(error || missingDefault)" :aria-describedby="id + '-status'" @input="update" />
     </div>
@@ -65,11 +63,8 @@ function update(event: Event) {
 <style scoped>
 .nls-input { padding: 0; border: 0; min-width: 0; width: 100%; margin: .25rem 0 .6rem; }
 .entry { display: flex; flex-wrap: wrap; gap: .35rem; }
-.entry :is(select, input, textarea) {
-  border: 1px solid var(--el-border-color); border-radius: 5px; min-height: 44px;
-  padding: .4rem; font: inherit; background: var(--el-bg-color); color: var(--el-text-color-primary);
-}
-.entry :is(input, textarea) { flex: 1; min-width: min(100%, 12rem); }
+.entry > .el-select { flex: 0 1 11rem; }
+.entry > .el-input, .entry > .el-textarea { flex: 1; min-width: min(100%, 12rem); }
 small { min-height: 1em; display: block; color: var(--el-color-danger); }
 .sr-only { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
 </style>

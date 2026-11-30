@@ -287,6 +287,9 @@
     "savedItems": "Saved items",
     "pendingItems": "Items to add",
     "notDispatched": "Not sent to kitchen",
+    "dispatched": "Sent to kitchen",
+    "viewKitchenRounds": "View kitchen tickets",
+    "reopenReason": "Reason for reopening",
     "perUnit": "per unit",
     "discount": "Discount",
     "title": "New order",
@@ -696,7 +699,8 @@
     "no": "No"
   },
   "errors": {
-    "apiError": "Api call error"
+    "apiError": "Api call error",
+    "notFound": "Page not found"
   },
   "search": {
     "placeholder": "Search products, categories...",
