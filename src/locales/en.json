@@ -527,7 +527,8 @@
   },
   "ops": {
     "forbidden": "You do not have permission to access this page.",
-    "waiter": "Server · My tables",
+    "waiter": "Orders",
+    "orderBack": "Back",
     "kitchen": "Kitchen",
     "cash": "Register",
     "users": "Users",
@@ -667,9 +668,12 @@
     "enterData": "Enter your details to access your account."
   },
   "menu": {
+    "navigation": "Main menu",
     "home": "Home",
     "dashboard": "Dashboard",
     "orders": "Orders",
+    "products": "Products",
+    "settings": "Settings",
     "logout": "Log out"
   },
   "login": {

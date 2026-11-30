@@ -11,11 +11,11 @@ describe('unified order routes', () => {
     const { matched } = router.currentRoute.value
     return matched[matched.length - 1]?.components?.default
   }
-  it('redirects the legacy orders list to the dashboard with its query and hash', async () => {
-    await router.push('/orders?table=2#list')
+  it.each(['/orders', '/dashboard'])('redirects %s to the home panel with its query and hash', async path => {
+    await router.push(`${path}?table=2#list`)
 
-    expect(router.currentRoute.value.name).toBe('dashboard')
-    expect(router.currentRoute.value.fullPath).toBe('/dashboard?table=2#list')
+    expect(router.currentRoute.value.name).toBe('home')
+    expect(router.currentRoute.value.fullPath).toBe('/?table=2#list')
   })
 
   it('redirects legacy new order links with the table query', async () => {

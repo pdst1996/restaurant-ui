@@ -1,5 +1,4 @@
 import { createRouter, createWebHistory } from 'vue-router'
-import HomeView from '../views/HomeView.vue'
 import LoginView from '@/views/LoginView.vue'
 import MainLayout from '@/layouts/MainLayout.vue'
 import NotFoundView from '@/views/NotFoundView.vue'
@@ -32,9 +31,9 @@ const router = createRouter({
       component: MainLayout,
       meta: { requiresAuth: true },
       children: [
-        { path: '', name: 'home', component: HomeView },
-        { path: 'dashboard', name: 'dashboard', component: () => import('@/views/orders/DashboardView.vue'), meta: { permissions: ['orders:view'] } },
-        { path: 'orders', redirect: to => ({ name: 'dashboard', query: to.query, hash: to.hash }) },
+        { path: '', name: 'home', component: () => import('@/views/orders/DashboardView.vue') },
+        { path: 'dashboard', name: 'dashboard', redirect: to => ({ name: 'home', query: to.query, hash: to.hash }) },
+        { path: 'orders', redirect: to => ({ name: 'home', query: to.query, hash: to.hash }) },
         { path: 'orders/new', name: 'order-new', component: () => import('@/views/orders/PosView.vue'), props: route => ({ seedTable: Number(route.query.table) || undefined }), meta: { permissions: ['orders:create', 'orders:edit', 'items:view'] } },
         { path: 'orders/:id(\\d+)', name: 'order-edit', component: () => import('@/views/orders/PosView.vue'), props: route => ({ orderId: route.params.id }), meta: { permissions: ['orders:view', 'orders:edit'] } },
         { path: 'pos/new', redirect: to => ({ name: 'order-new', query: to.query, hash: to.hash }) },
@@ -80,10 +79,6 @@ router.beforeEach(async (to) => {
   if ((to.meta.permissions || to.meta.anyPermission || to.meta.settingsAccess || to.meta.kitchenAccess || to.meta.tablesAccess) && !auth.user?.role?.permissions) await auth.init()
   if (to.meta.requiresAuth && !auth.checkSession()) {
     return { name: 'login', query: { redirect: to.fullPath } }
-  }
-  if (to.name === 'dashboard' && auth.can('orders:prepare') && !['orders:serve', 'stations:manage',
-    'payments:view', 'orders:edit', 'orders:assign'].some((permission) => auth.can(permission))) {
-    return { name: 'kitchen' }
   }
   if ((to.meta.adminOnly && auth.user?.role?.name !== 'admin') ||
     (to.meta.settingsAccess && !auth.can('settings:view') && !auth.can('settings:manage')) ||

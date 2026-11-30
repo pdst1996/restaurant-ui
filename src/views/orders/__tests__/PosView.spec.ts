@@ -7,7 +7,8 @@ import { posApi } from '@/api/pos'
 import { kitchenApi, type Ticket } from '@/api/kitchen'
 import { itemPath, operations } from '@/api/operations'
 
-vi.mock('vue-router', () => ({ onBeforeRouteLeave: vi.fn<() => void>() }))
+const goBack = vi.hoisted(() => vi.fn<() => void>())
+vi.mock('vue-router', () => ({ onBeforeRouteLeave: vi.fn<() => void>(), useRouter: () => ({ back: goBack }) }))
 vi.mock('@/stores/auth', () => ({
   useAuthStore: () => ({ user: { id: 5 }, token: null, can: () => true, isAuthenticated: true }),
 }))
@@ -46,12 +47,17 @@ describe('POS catalog and ticket', () => {
     vi.mocked(posApi.quote).mockResolvedValue({ total: 10, subtotal: 10, currency: 'USD', decimals: 2 })
   })
 
-  it('links back to the dashboard', async () => {
+  it('returns to the previous screen when opened from the home panel', async () => {
+    const originalState = window.history.state
+    window.history.replaceState({ back: '/' }, '')
     const wrapper = mountPos()
-    await flushPromises()
-
-    expect(wrapper.getComponent(RouterLinkStub).props('to')).toEqual({ name: 'dashboard' })
-    wrapper.unmount()
+    try {
+      await wrapper.get('.pos-toolbar-actions button').trigger('click')
+      expect(goBack).toHaveBeenCalledOnce()
+    } finally {
+      wrapper.unmount()
+      window.history.replaceState(originalState, '')
+    }
   })
   afterEach(() => vi.unstubAllGlobals())
 

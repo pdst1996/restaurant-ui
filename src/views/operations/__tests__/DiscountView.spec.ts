@@ -28,7 +28,7 @@ it('requests the manager only when the server requires approval, and clears the 
   })
   const view = mount(DiscountView, { props: { id: '12' }, global: { plugins: [ElementPlus, i18n], stubs: { RouterLink: RouterLinkStub } } })
   await flushPromises()
-  expect(view.getComponent(RouterLinkStub).props('to')).toEqual({ name: 'dashboard' })
+  expect(view.getComponent(RouterLinkStub).props('to')).toEqual({ name: 'home' })
   expect(view.find('input[type=password]').exists()).toBe(false)
   await view.get('input[type=number]').setValue('25')
   await view.get('textarea').setValue('Promotion')

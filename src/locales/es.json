@@ -430,7 +430,7 @@
     "TIP_REQUIRED": "La tienda requiere una propina."
   },
   "settings": {
-    "title": "Configuración de tienda",
+    "title": "Configuraciones de la tienda",
     "section": "Sección",
     "preview": "Vista previa del ticket",
     "currencyExample": "Ejemplo de moneda",
@@ -556,7 +556,7 @@
   },
   "ops": {
     "forbidden": "No tienes permiso para acceder a esta página.",
-    "waiter": "Ordenes",
+    "waiter": "Órdenes",
     "orderBack": "Regresar",
     "kitchen": "Cocina",
     "cash": "Caja",
@@ -697,8 +697,12 @@
     "enterData": "Ingresa tus datos para acceder a tu cuenta."
   },
   "menu": {
+    "navigation": "Menú principal",
     "home": "Inicio",
     "dashboard": "Panel",
+    "orders": "Órdenes",
+    "products": "Productos",
+    "settings": "Configuraciones",
     "logout": "Cerrar sesión"
   },
   "login": {

@@ -26,7 +26,7 @@ const password = ref('')
 const approver = ref<InputInstance>()
 const back = computed(() => route.query.from === 'cash' ? { name: 'checkout', params: { id: props.id } }
   : route.query.from === 'waiter' ? { name: 'order-tickets', params: { id: props.id } }
-    : { name: 'dashboard' })
+    : { name: 'home' })
 const currentDiscount = computed(() => selected.value?.discount ?? state.value?.orderDiscount ?? 0)
 const m = (value?: number) => money(value, state.value?.currency, state.value?.decimals)
 const limit = computed(() => new Intl.NumberFormat(locale.value, { style: 'percent', maximumFractionDigits: 2 }).format(state.value?.limit ?? 0))

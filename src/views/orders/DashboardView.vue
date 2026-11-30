@@ -1,6 +1,6 @@
 <script lang="ts" setup>
-import { computed, onMounted, ref } from 'vue'
-import { ArrowRight, CaretBottom, CaretTop, Close, Dish, EditPen, Food, Money, PriceTag, Service, Tickets, User } from '@element-plus/icons-vue'
+import { computed, ref, watch } from 'vue'
+import { ArrowRight, CaretBottom, CaretTop, Close, Dish, EditPen, Food, Grid, Money, PriceTag, Service, Tickets, User } from '@element-plus/icons-vue'
 import DataTable from '@/components/DataTable.vue'
 import type { FilterOrderRequest, OrderResponse } from '../../api/types.ts'
 import APICallsProvider from '@/common/APICallsProvider.ts'
@@ -29,16 +29,9 @@ const waiterOrdersPageSize = ref(10)
 const ordersDialogVisible = ref(false)
 const ordersView = ref<'active' | 'mine'>('active')
 
-onMounted(() => {
-  refreshTables();
-})
-
-const refreshTables = async () => {
-  await Promise.all([
-    fetchOrders(),
-    fetchWaiterOrders()
-  ])
-}
+const canViewOrders = computed(() => can('orders:view') && (!can('orders:prepare') ||
+  ['orders:serve', 'stations:manage', 'payments:view', 'orders:edit', 'orders:assign'].some(can)))
+const canViewTables = computed(() => can('tables:view') || can('tables:manage'))
 
 const fetchOrders = async (): Promise<void> => {
   const filterOrders: FilterOrderRequest = {};
@@ -54,6 +47,16 @@ const fetchWaiterOrders = async (): Promise<void> => {
   const filterOrders: FilterOrderRequest = { waiterId };
   waiterOrders.value = (await APICallsProvider.getOrders(filterOrders)) ?? [];
 };
+
+watch(canViewOrders, (allowed) => {
+  if (allowed) {
+    void Promise.all([fetchOrders(), fetchWaiterOrders()])
+  } else {
+    ordersDialogVisible.value = false
+    activeOrders.value = []
+    waiterOrders.value = []
+  }
+}, { immediate: true })
 
 function getHourFromTimestamp(date: string | undefined): string {
   if (!date) return ''
@@ -115,11 +118,17 @@ const openOrdersDialog = async (view: 'active' | 'mine'): Promise<void> => {
 <template>
   <div class="orders-page">
     <header class="page-heading">
-      <span class="eyebrow">DATOS GENERALES DE LA TIENDA</span>
-      <h1>Dashboard</h1>
+      <div>
+        <span v-if="canViewOrders" class="eyebrow">DATOS GENERALES DE LA TIENDA</span>
+        <h1>{{ t('menu.dashboard') }}</h1>
+        <p v-if="!canViewOrders">{{ t('app.welcome') }}</p>
+      </div>
+      <el-button v-if="canViewTables" tag="router-link" :to="{ name: 'table-plan' }" :icon="Grid" round plain>
+        {{ t('tables.title') }}
+      </el-button>
     </header>
 
-    <section aria-label="Acciones de órdenes">
+    <section v-if="canViewOrders" aria-label="Acciones de órdenes">
       <el-row :gutter="20" class="action-cards">
 
         <el-col :xs="24" :md="12">
@@ -161,7 +170,7 @@ const openOrdersDialog = async (view: 'active' | 'mine'): Promise<void> => {
       </el-row>
     </section>
 
-    <footer class="statistics-section" aria-labelledby="statistics-title">
+    <footer v-if="canViewOrders" class="statistics-section" aria-labelledby="statistics-title">
       <div class="statistics-heading">
         <el-icon :size="18">
           <Tickets />
@@ -254,7 +263,7 @@ const openOrdersDialog = async (view: 'active' | 'mine'): Promise<void> => {
     </footer>
   </div>
 
-  <el-dialog v-model="ordersDialogVisible" :title="ordersDialogTitle" width="90%" top="6vh" class="orders-dialog"
+  <el-dialog v-if="canViewOrders" v-model="ordersDialogVisible" :title="ordersDialogTitle" width="90%" top="6vh" class="orders-dialog"
     destroy-on-close>
     <p class="dialog-description">
       {{
@@ -328,6 +337,14 @@ const openOrdersDialog = async (view: 'active' | 'mine'): Promise<void> => {
   gap: 32px;
   min-height: calc(100dvh - 102px);
   padding-top: 24px;
+}
+
+.page-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
 }
 
 .eyebrow {

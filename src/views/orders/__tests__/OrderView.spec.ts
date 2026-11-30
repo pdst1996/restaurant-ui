@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
+import { flushPromises, mount, RouterLinkStub, type VueWrapper } from '@vue/test-utils'
 import ElementPlus, { ElDialog } from 'element-plus'
 import { ref } from 'vue'
 import type { OrderResponse, UserResponse } from '@/api/types'
@@ -11,7 +11,7 @@ import i18n from '@/locales'
 vi.mock('@/common/APICallsProvider', () => ({
   default: { getOrders: vi.fn<typeof APICallsProvider.getOrders>() },
 }))
-const auth = vi.hoisted(() => ({ user: undefined as unknown, can: () => true }))
+const auth = vi.hoisted(() => ({ user: undefined as unknown, can: vi.fn<(permission: string) => boolean>() }))
 vi.mock('@/composables/useAuth', () => ({ useAuth: () => auth }))
 const navigate = vi.hoisted(() => vi.fn<(route: { name: string }) => void>())
 vi.mock('vue-router', () => ({ useRouter: () => ({ push: navigate }) }))
@@ -30,6 +30,7 @@ let wrapper: VueWrapper
 beforeEach(() => {
   vi.resetAllMocks()
   auth.user = ref<UserResponse | null>({ id: 7 })
+  auth.can.mockReturnValue(true)
   vi.mocked(APICallsProvider.getOrders).mockImplementation(async filter =>
     filter.waiterId ? orders.filter(order => order.user?.id === filter.waiterId) : orders,
   )
@@ -41,13 +42,17 @@ beforeEach(() => {
       disconnect() {}
     },
   )
-  wrapper = mount(DashboardView, {
+})
+
+function mountDashboard() {
+  return mount(DashboardView, {
     attachTo: document.body,
     global: {
       plugins: [ElementPlus],
+      stubs: { RouterLink: RouterLinkStub },
     },
   })
-})
+}
 
 afterEach(() => {
   wrapper.unmount()
@@ -67,6 +72,8 @@ async function closeOrders() {
 }
 
 describe('Panel de órdenes', () => {
+  beforeEach(() => { wrapper = mountDashboard() })
+
   it('muestra los accesos a los listados y deja las estadísticas al pie de la vista', () => {
     expect(wrapper.find('.action-card--active').exists()).toBe(true)
     expect(wrapper.find('.action-card--mine').exists()).toBe(true)
@@ -139,5 +146,18 @@ describe('Panel de órdenes', () => {
     await flushPromises()
     expect(APICallsProvider.getOrders).toHaveBeenCalledTimes(2)
     expect(APICallsProvider.getOrders).toHaveBeenCalledWith({ waiterId: 7 })
+  })
+})
+
+describe('Panel de inicio con permisos limitados', () => {
+  it('no consulta órdenes para cocina y conserva el acceso autorizado a Mesas', async () => {
+    auth.can.mockImplementation(permission => ['orders:view', 'orders:prepare', 'tables:view'].includes(permission))
+    wrapper = mountDashboard()
+    await flushPromises()
+
+    expect(wrapper.get('h1').text()).toBe(i18n.global.t('menu.dashboard'))
+    expect(wrapper.find('.action-cards').exists()).toBe(false)
+    expect(APICallsProvider.getOrders).not.toHaveBeenCalled()
+    expect(wrapper.getComponent(RouterLinkStub).props('to')).toEqual({ name: 'table-plan' })
   })
 })

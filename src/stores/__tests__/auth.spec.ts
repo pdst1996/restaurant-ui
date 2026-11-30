@@ -14,7 +14,6 @@ vi.mock('@/api/authService', () => ({
   authService: { me: vi.fn<() => Promise<ApiResponseUserResponse | null>>() },
 }))
 
-vi.mock('@/views/HomeView.vue', () => ({ default: {} }))
 vi.mock('@/views/LoginView.vue', () => ({ default: {} }))
 vi.mock('@/views/NotFoundView.vue', () => ({ default: {} }))
 vi.mock('@/views/orders/DashboardView.vue', () => ({ default: {} }))
@@ -53,7 +52,7 @@ describe('sesión compartida con Pinia', () => {
     setActivePinia(undefined)
     await router.push('/dashboard')
 
-    expect(router.currentRoute.value.name).toBe('dashboard')
+    expect(router.currentRoute.value.name).toBe('home')
     expect(auth.isAuthenticated.value).toBe(true)
     expect(useAuthStore(pinia).token).toBe(token)
     expect(session.get()).toBe(token)
@@ -77,23 +76,25 @@ describe('sesión compartida con Pinia', () => {
     await router.push('/orders?table=2')
 
     expect(router.currentRoute.value.name).toBe('login')
-    expect(router.currentRoute.value.query.redirect).toBe('/dashboard?table=2')
+    expect(router.currentRoute.value.query.redirect).toBe('/?table=2')
   })
 
-  it('redirige del panel a cocina cuando el usuario solo prepara órdenes', async () => {
+  it('envía al panel tras iniciar sesión aunque el usuario solo prepare órdenes', async () => {
     useAuthStore(pinia).login(createToken(), {
       ...loginUser, role: { name: 'cocinero', permissions: ['orders:view', 'orders:prepare'] },
     })
 
-    await router.push({ name: 'dashboard' })
+    await router.push('/')
 
+    expect(router.currentRoute.value.name).toBe('home')
+    await router.push('/kitchen')
     expect(router.currentRoute.value.name).toBe('kitchen')
   })
 
   it('cierra la sesión tanto en la store como en el composable', async () => {
     const auth = useAuth()
     auth.login(createToken(), loginUser)
-    await router.push('/orders')
+    await router.push('/orders?table=2')
 
     auth.logout()
     await router.push('/')

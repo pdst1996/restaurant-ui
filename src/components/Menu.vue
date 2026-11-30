@@ -1,12 +1,17 @@
 <script lang="ts" setup>
-import { computed, ref } from 'vue'
+import { computed, ref, type Component } from 'vue'
 import {
-  Document,
+  DataAnalysis,
+  Dish,
+  Goods,
   HomeFilled,
   Menu as MenuIcon,
   MoonNight,
+  Setting,
   Sunny,
   SwitchButton,
+  Tickets,
+  Wallet,
 } from '@element-plus/icons-vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
@@ -14,6 +19,7 @@ import { useAuth } from '@/composables/useAuth'
 import { Icon } from '@iconify/vue'
 import LocaleSelector from './LocaleSelector.vue'
 import Loader from './Loader.vue'
+import NavigationMenu, { type MenuEntry, type MenuGroup, type MenuLink } from './NavigationMenu.vue'
 import { isDarkTheme, setThemeMode } from '@/common/theme'
 
 defineOptions({ name: 'RestaurantMenu' })
@@ -23,26 +29,56 @@ const router = useRouter()
 const route = useRoute()
 const { t } = useI18n()
 
-const activeIndex = computed(() => route.path)
-const entries = computed(() => [
-  {
-    path: '/dashboard', label: 'menu.dashboard', show: can('orders:view') && (!can('orders:prepare') || can('orders:serve')
-      || can('stations:manage') || can('payments:view') || can('orders:edit') || can('orders:assign'))
-  },
-  { path: '/waiter', label: 'ops.waiter', show: can('orders:view') && can('orders:serve') },
-  { path: '/tables', label: 'tables.title', show: can('tables:view') || can('tables:manage') },
-  { path: '/kitchen', label: 'ops.kitchen', show: can('orders:prepare') || can('stations:manage') },
-  { path: '/cash', label: 'ops.cash', show: can('orders:view') && can('payments:view') },
-  { path: '/cash/shifts', label: 'shift.title', show: ['shifts:open', 'shifts:close', 'shifts:view_all', 'cash:move'].some(can) },
-  { path: '/inventory', label: 'inventory.title', show: can('inventory:view') || can('inventory:manage') },
-  { path: '/reports', label: 'reports.title', show: can('reports:view') || can('reports:view_own') },
-  { path: '/admin/audit', label: 'audit.title', show: can('audit:view') },
-  { path: '/admin/users', label: 'ops.users', show: can('users:manage') },
-  { path: '/admin/roles', label: 'ops.roles', show: can('roles:manage') && user.value?.role?.name === 'admin' },
-  { path: '/admin/items', label: 'ops.items', show: can('items:manage') && can('items:view') },
-  { path: '/admin/stations', label: 'kitchen.stations', show: can('stations:manage') },
-  { path: '/admin/store-settings', label: 'settings.title', show: can('settings:view') || can('settings:manage') },
-].filter((entry) => entry.show))
+const canOpenOrders = computed(() => can('orders:view') && can('orders:serve'))
+const activeIndex = computed(() => {
+  switch (route.name) {
+    case 'order-new':
+    case 'order-edit':
+    case 'order-tickets':
+      return canOpenOrders.value ? '/waiter' : '/'
+    case 'checkout':
+      return '/cash'
+    case 'discounts':
+      return route.query.from === 'cash' ? '/cash' : route.query.from === 'waiter' ? '/waiter' : '/'
+    case 'table-plan':
+      return '/'
+    default:
+      return route.path.replace(/\/$/, '') || '/'
+  }
+})
+
+function group(index: string, label: string, icon: Component, children: (MenuLink & { show: boolean })[]): MenuGroup {
+  return { index, label, icon, children: children.filter(child => child.show) }
+}
+
+const entries = computed(() => {
+  const result: MenuEntry[] = [{ path: '/', label: 'menu.dashboard', icon: HomeFilled }]
+  if (canOpenOrders.value) result.push({ path: '/waiter', label: 'menu.orders', icon: Tickets })
+  if (can('orders:prepare') || can('stations:manage')) {
+    result.push({ path: '/kitchen', label: 'ops.kitchen', icon: Dish })
+  }
+  result.push(
+    group('products', 'menu.products', Goods, [
+      { path: '/inventory', label: 'inventory.title', show: can('inventory:view') || can('inventory:manage') },
+      { path: '/admin/items', label: 'ops.items', show: can('items:view') && can('items:manage') },
+    ]),
+    group('settings', 'menu.settings', Setting, [
+      { path: '/admin/stations', label: 'kitchen.stations', show: can('stations:manage') },
+      { path: '/admin/store-settings', label: 'settings.title', show: can('settings:view') || can('settings:manage') },
+      { path: '/admin/users', label: 'ops.users', show: can('users:manage') },
+      { path: '/admin/roles', label: 'ops.roles', show: can('roles:manage') && user.value?.role?.name === 'admin' },
+    ]),
+    group('register', 'ops.cash', Wallet, [
+      { path: '/cash', label: 'ops.cash', show: can('orders:view') && can('payments:view') },
+      { path: '/cash/shifts', label: 'shift.title', show: ['shifts:open', 'shifts:close', 'shifts:view_all', 'cash:move'].some(can) },
+    ]),
+    group('reporting', 'reports.title', DataAnalysis, [
+      { path: '/reports', label: 'reports.title', show: can('reports:view') || can('reports:view_own') },
+      { path: '/admin/audit', label: 'audit.title', show: can('audit:view') },
+    ]),
+  )
+  return result.filter(entry => !('children' in entry) || entry.children.length > 0)
+})
 const mobileMenuOpen = ref(false)
 const isDark = computed({
   get: () => isDarkTheme.value,
@@ -74,19 +110,8 @@ function handleLogout() {
         <el-text class="brand-name" size="large">{{ t('app.name') }}</el-text>
       </el-space>
 
-      <el-menu :default-active="activeIndex" class="desktop-menu" mode="horizontal" @select="handleSelect">
-        <el-menu-item index="/">
-          <el-icon>
-            <HomeFilled />
-          </el-icon>
-        </el-menu-item>
-        <el-menu-item v-for="entry in entries" :key="entry.path" :index="entry.path">
-          <el-icon>
-            <Document />
-          </el-icon>
-          {{ t(entry.label) }}
-        </el-menu-item>
-      </el-menu>
+      <NavigationMenu :entries="entries" :active-index="activeIndex" class="desktop-menu"
+        mode="horizontal" @select="handleSelect" />
 
       <el-space class="desktop-actions" :size="12">
 
@@ -110,21 +135,9 @@ function handleLogout() {
     </el-row>
   </el-header>
 
-  <el-drawer v-model="mobileMenuOpen" :title="t('app.name')" direction="rtl" size="280px">
-    <el-menu :default-active="activeIndex" class="mobile-menu" @select="handleSelect">
-      <el-menu-item index="/">
-        <el-icon>
-          <HomeFilled />
-        </el-icon>
-        {{ t('menu.home') }}
-      </el-menu-item>
-      <el-menu-item v-for="entry in entries" :key="entry.path" :index="entry.path">
-        <el-icon>
-          <Document />
-        </el-icon>
-        {{ t(entry.label) }}
-      </el-menu-item>
-    </el-menu>
+  <el-drawer v-model="mobileMenuOpen" :title="t('app.name')" direction="rtl" size="min(280px, 100%)" destroy-on-close>
+    <NavigationMenu :entries="entries" :active-index="activeIndex" class="mobile-menu"
+      mode="vertical" @select="handleSelect" />
 
     <el-space direction="vertical" fill class="mobile-actions">
       <locale-selector />
@@ -153,7 +166,7 @@ function handleLogout() {
 .navbar-content {
   flex-wrap: nowrap;
   align-items: center;
-  gap: 28px;
+  gap: 16px;
   width: 100%;
   height: 100%;
   margin: 0 auto;
@@ -178,9 +191,10 @@ function handleLogout() {
 }
 
 .desktop-menu {
+  --el-menu-base-level-padding: 10px;
+  --el-menu-icon-width: 18px;
   flex: 1;
   min-width: 0;
-  gap: 6px;
   height: 100%;
   border-bottom: 0;
   background: transparent;
@@ -217,7 +231,7 @@ function handleLogout() {
   align-self: flex-start;
 }
 
-@media (max-width: 768px) {
+@media (max-width: 1279px) {
   .navbar {
     height: 64px;
     padding-inline: 16px;
